@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "A real-time companion map for Aloft with savegame and runtime tracking",
+  "homepage": "https://github.com/AsaTyr2018/AloftCompanionMap",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AsaTyr2018/AloftCompanionMap.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AsaTyr2018/AloftCompanionMap/issues"
+  },
   "license": "MIT",
   "os": [
     "win32"

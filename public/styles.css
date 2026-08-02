@@ -230,6 +230,8 @@ button { color: inherit; }
 
 .statusbar { grid-row: 3; grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; padding: 0 18px; border-top: 1px solid var(--line); color: #667f82; background: #061116; font-size: 9px; }
 .statusbar kbd { margin-right: 5px; color: #9aacab; font: inherit; }
+.statusbar .github-link { min-width: 0; overflow: hidden; color: #8fb3ad; letter-spacing: .04em; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.statusbar .github-link:hover { color: var(--accent); }
 .statusbar #last-update { margin-left: auto; }
 .statusbar button { height: 100%; padding: 0 16px; border: 0; border-left: 1px solid var(--line); color: var(--accent); background: transparent; font-size: 8px; letter-spacing: .13em; cursor: pointer; }
 .statusbar button:hover { background: rgba(156,255,97,.06); }
