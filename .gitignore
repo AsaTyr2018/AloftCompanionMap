@@ -1,0 +1,15 @@
+.cache/
+dist/
+node_modules/
+npm-debug.log*
+aloft-savegame-backup-*/
+runtime-bridge/bin/
+runtime-bridge/obj/
+runtime-bridge/*.pending.dll
+*.log
+*.tmp
+*.user
+*.suo
+*.zip
+.DS_Store
+Thumbs.db

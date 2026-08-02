@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a reproducible problem with the map, save reader, or runtime bridge.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach savegames, Aloft assemblies, personal paths, or unsanitized logs.
+  - type: input
+    id: version
+    attributes:
+      label: Companion Map version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: aloft-version
+    attributes:
+      label: Aloft version
+      description: Shown on the game's main menu or in Steam properties.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Data mode
+      options:
+        - Live runtime mode
+        - Savegame fallback mode
+        - Both modes
+        - Unknown
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem
+      description: Describe what happened and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Start the companion server
+        2. Load a world in Aloft
+        3. Enable the Wind Lanes layer
+        4. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics
+      description: Include Windows version, Node.js version, browser, and relevant sanitized log excerpts.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for duplicates.
+          required: true
+        - label: I removed personal information, savegame data, and proprietary game files.
+          required: true

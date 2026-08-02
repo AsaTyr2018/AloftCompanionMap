@@ -1,0 +1,28 @@
+{
+  "name": "aloft-companion-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A real-time companion map for Aloft with savegame and runtime tracking",
+  "license": "MIT",
+  "os": [
+    "win32"
+  ],
+  "keywords": [
+    "aloft",
+    "companion-map",
+    "savegame",
+    "bepinex"
+  ],
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "build:bridge": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-runtime-bridge.ps1",
+    "package:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/map-utils.js",
+    "test": "npm run check && node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

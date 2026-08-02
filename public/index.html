@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c1820">
+  <title>Aloft Companion Map</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Aloft Companion Map">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>ALOFT</strong><small>COMPANION MAP</small></span>
+      </div>
+      <div class="world-heading">
+        <span class="eyebrow">ACTIVE WORLD</span>
+        <h1 id="world-title">Loading savegame</h1>
+      </div>
+      <div class="live-state" id="live-state" data-phase="loading">
+        <span class="pulse"></span>
+        <span><strong id="live-label">CONNECTING</strong><small id="live-detail">Local savegame reader</small></span>
+      </div>
+    </header>
+
+    <aside class="sidebar panel" aria-label="Map filters">
+      <div class="panel-heading">
+        <span class="eyebrow">MAP LAYERS</span>
+        <button class="icon-button" id="reset-filters" title="Reset filters" aria-label="Reset filters">↺</button>
+      </div>
+
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Island, quest, GUID …" autocomplete="off">
+      </label>
+
+      <fieldset class="filter-list" id="filters">
+        <legend class="sr-only">Visible markers</legend>
+        <label><input type="checkbox" value="home" checked><span class="legend-symbol home">⌂</span><span>Home Island & Player</span></label>
+        <label><input type="checkbox" value="discovered" checked><span class="legend-symbol discovered"></span><span>Discovered Islands</span><b id="count-discovered">0</b></label>
+        <label><input type="checkbox" value="undiscovered" checked><span class="legend-symbol undiscovered">?</span><span>Undiscovered Islands</span><b id="count-undiscovered">0</b></label>
+        <label><input type="checkbox" value="corrupted" checked><span class="legend-symbol corrupted"></span><span>Corrupted Islands</span><b id="count-corrupted">0</b></label>
+        <label><input type="checkbox" value="restored" checked><span class="legend-symbol restored"></span><span>Restored Islands</span><b id="count-restored">0</b></label>
+        <label><input type="checkbox" value="fresco" checked><span class="legend-symbol fresco">F</span><span>Frescoes</span><b id="count-fresco">0</b></label>
+        <label><input type="checkbox" value="quest" checked><span class="legend-symbol quest">◆</span><span>Quest Locations</span><b id="count-quest">0</b></label>
+        <label><input type="checkbox" value="beacon" checked><span class="legend-symbol beacon">⌁</span><span>Beacons</span><b id="count-beacon">0</b></label>
+        <label><input type="checkbox" value="heavy" checked><span class="legend-symbol heavy">▣</span><span>Heavy Islands</span><b id="count-heavy">0</b></label>
+        <label><input type="checkbox" value="knowledge" checked><span class="legend-symbol poi knowledge">K</span><span>Knowledge</span><b id="count-knowledge">0</b></label>
+        <label><input type="checkbox" value="anchor" checked><span class="legend-symbol poi anchor">⚓</span><span>Anchors</span><b id="count-anchor">0</b></label>
+        <label><input type="checkbox" value="atlas" checked><span class="legend-symbol poi atlas">A</span><span>Atlas Markers</span><b id="count-atlas">0</b></label>
+        <label><input type="checkbox" value="scan" checked><span class="legend-symbol poi scan">S</span><span>Scan Locations</span><b id="count-scan">0</b></label>
+        <label><input type="checkbox" value="gliderpattern" checked><span class="legend-symbol poi gliderpattern">G</span><span>Glider Patterns</span><b id="count-gliderpattern">0</b></label>
+        <label><input type="checkbox" value="windlane" checked><span class="legend-symbol windlane">≈</span><span>Wind Lanes</span></label>
+        <label><input type="checkbox" value="titan" checked><span class="legend-symbol titan">•••</span><span>Leviathan / Titan</span><b id="count-titan">0</b></label>
+      </fieldset>
+
+      <label class="cluster-focus">
+        <span class="cluster-focus-icon">⌖</span>
+        <span><strong>Current Cluster</strong><small id="current-cluster-label">Automatic close-up</small></span>
+        <input id="current-cluster" type="checkbox" role="switch">
+      </label>
+
+      <div class="sidebar-summary">
+        <div><span>ISLANDS</span><strong id="stat-islands">—</strong></div>
+        <div><span>EXPLORED</span><strong id="stat-explored">—</strong></div>
+        <div><span>POI</span><strong id="stat-poi">—</strong></div>
+      </div>
+
+      <div class="save-source">
+        <span class="eyebrow">DATA SOURCE</span>
+        <p id="source-profile">Waiting for savegame …</p>
+        <p class="muted truncate" id="source-path"></p>
+      </div>
+    </aside>
+
+    <main class="map-workspace">
+      <section class="map-frame" aria-label="Interactive Aloft world map">
+        <div class="map-caption">
+          <span id="map-coordinate">X — · Z —</span>
+          <span id="visible-count">0 MARKERS</span>
+        </div>
+        <svg id="world-map" viewBox="0 0 1000 1000" role="img" aria-labelledby="map-title map-description">
+          <title id="map-title">Aloft World Map</title>
+          <desc id="map-description">Interactive ring map generated from the local Aloft savegame.</desc>
+          <defs>
+            <filter id="marker-glow" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
+              <feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+            </filter>
+            <radialGradient id="table-surface" cx="48%" cy="42%">
+              <stop offset="0" stop-color="#263b43"></stop>
+              <stop offset="0.56" stop-color="#172c34"></stop>
+              <stop offset="1" stop-color="#09171e"></stop>
+            </radialGradient>
+            <pattern id="grain" width="80" height="80" patternUnits="userSpaceOnUse">
+              <path d="M0 17 C24 9 49 28 80 16 M0 52 C22 42 52 62 80 49" fill="none" stroke="#d6b77b" stroke-opacity=".035" stroke-width="2"></path>
+            </pattern>
+          </defs>
+          <g id="map-camera">
+            <circle class="table-rim outer" cx="500" cy="500" r="475"></circle>
+            <circle class="table-rim inner" cx="500" cy="500" r="454"></circle>
+            <circle class="table-surface" cx="500" cy="500" r="447"></circle>
+            <circle class="grain" cx="500" cy="500" r="447"></circle>
+            <g id="sector-layer"></g>
+            <g class="ring-lines">
+              <circle cx="500" cy="500" r="120"></circle>
+              <circle cx="500" cy="500" r="231"></circle>
+              <circle cx="500" cy="500" r="343"></circle>
+              <circle cx="500" cy="500" r="447"></circle>
+            </g>
+            <g id="lane-layer"></g>
+            <g id="titan-layer"></g>
+            <g id="island-layer"></g>
+            <g id="home-layer"></g>
+            <g id="player-layer"></g>
+            <g class="compass" transform="translate(500 500)">
+              <circle r="82"></circle><circle r="48"></circle>
+              <path d="M0-72 12-17 0-27-12-17Z M0 72 12 17 0 27-12 17Z M-72 0-17 12-27 0-17-12Z M72 0 17 12 27 0 17-12Z"></path>
+              <text x="0" y="106">N</text>
+            </g>
+          </g>
+        </svg>
+
+        <div class="map-controls" aria-label="Map controls">
+          <button id="zoom-in" title="Zoom in" aria-label="Zoom in">＋</button>
+          <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="fit-map" title="Fit entire map" aria-label="Fit entire map">◎</button>
+          <button id="locate-player" title="Center on player" aria-label="Center on player">⌖</button>
+        </div>
+
+        <div class="loading-card" id="loading-card">
+          <span class="loader"></span>
+          <strong id="loading-title">Analyzing savegame</strong>
+          <small>The initial world map deserialization may take a few seconds.</small>
+        </div>
+      </section>
+    </main>
+
+    <aside class="inspector panel" aria-live="polite">
+      <div class="inspector-empty" id="inspector-empty">
+        <div class="radar-icon"><i></i><i></i><i></i></div>
+        <span class="eyebrow">MAP DETAILS</span>
+        <h2>Select an island</h2>
+        <p>Markers display data directly from your local savegame.</p>
+      </div>
+      <div class="inspector-content" id="inspector-content" hidden>
+        <div class="inspector-hero">
+          <span class="status-chip" id="detail-status">DISCOVERED</span>
+          <span class="detail-index" id="detail-index">#000</span>
+          <h2 id="detail-title">Island</h2>
+          <p id="detail-subtitle">Biome01 · Default</p>
+        </div>
+        <dl class="coordinate-grid">
+          <div><dt>X</dt><dd id="detail-x">0</dd></div>
+          <div><dt>Y</dt><dd id="detail-y">0</dd></div>
+          <div><dt>Z</dt><dd id="detail-z">0</dd></div>
+        </dl>
+        <div class="detail-section">
+          <span class="eyebrow">PROPERTIES</span>
+          <div class="tag-list" id="detail-tags"></div>
+        </div>
+        <div class="detail-section">
+          <span class="eyebrow">POINTS OF INTEREST</span>
+          <div class="poi-list" id="detail-poi"></div>
+        </div>
+        <div class="detail-section detail-meta">
+          <span class="eyebrow">SAVEGAME REFERENCE</span>
+          <code id="detail-guid"></code>
+          <small id="detail-template"></small>
+        </div>
+      </div>
+    </aside>
+
+    <footer class="statusbar">
+      <span><kbd>WHEEL</kbd> Zoom</span>
+      <span><kbd>DRAG</kbd> Pan map</span>
+      <span id="last-update">Not synchronized yet</span>
+      <button id="rescan">RESCAN SAVEGAME</button>
+    </footer>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
