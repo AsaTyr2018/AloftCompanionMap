@@ -6,20 +6,28 @@
 - Node.js 20 or newer
 - PowerShell 5.1 or newer
 - A local Steam installation of Aloft
-- .NET SDK 8 or newer to build the runtime bridge
-- BepInEx 5 installed in Aloft for live mode
+- .NET SDK 8 or newer only when building the runtime bridge from source
+- BepInEx 5 x64 for Unity Mono only when using live mode
 
-Savegame-only mode does not require the runtime bridge.
+Savegame-only mode does not require BepInEx or the runtime bridge.
+
+## Live-mode dependency
+
+The companion's live integration is a BepInEx plugin. BepInEx 5 must be installed in the same game directory as `Aloft.exe`. The first Aloft launch after installing BepInEx creates and initializes its folders. Close Aloft before copying or updating the companion bridge.
+
+The project and release archive include only `AloftCompanion.RuntimeBridge.dll`; they do not bundle BepInEx, Unity, Aloft assemblies, or game assets.
 
 ## Install from a published release
 
-Extract the release ZIP, install BepInEx 5 into Aloft, close the game, and install the bridge bundled with the archive:
+Extract the release ZIP, install and initialize BepInEx 5, close Aloft, and install the bundled bridge:
 
 ```powershell
-.\scripts\install-runtime-bridge.ps1 -AloftRoot 'E:\SteamLibrary\steamapps\common\Aloft'
+.\scripts\install-runtime-bridge.ps1
 ```
 
-Then run `npm start` from the extracted directory. The packaged installer verifies the bridge DLL after copying it.
+The installer searches all Steam libraries registered for the current Windows user and verifies the copied bridge DLL with SHA-256. If Steam discovery is unavailable, pass the directory containing `Aloft.exe` through the optional `-AloftRoot` parameter.
+
+Then run `npm start` from the extracted directory.
 
 ## Run the companion map
 
@@ -35,23 +43,17 @@ Open `http://127.0.0.1:4173`. The server automatically discovers the latest save
 
 The following environment variables override automatic discovery:
 
-| Variable | Purpose | Example |
+| Variable | Purpose | Default behavior |
 | --- | --- | --- |
 | `PORT` | Local web server port | `4173` |
-| `HOST` | Web server bind address; keep loopback for normal use | `127.0.0.1` |
-| `ALOFT_RUNTIME_URL` | Runtime bridge live endpoint | `http://127.0.0.1:52189/live` |
-| `ALOFT_SAVE_ROOT` | Aloft save root | `D:\Backups\Aloft` |
-| `ALOFT_MANAGED_DIR` | Aloft managed assembly directory | `E:\SteamLibrary\steamapps\common\Aloft\Aloft_Data\Managed` |
-| `ALOFT_PROFILE` | Explicit save profile | `Data06` |
-| `ALOFT_WORLD` | Explicit world directory | `w_New_World` |
+| `HOST` | Web server bind address | `127.0.0.1`; keep a loopback address for normal use |
+| `ALOFT_RUNTIME_URL` | Runtime bridge live endpoint | Local bridge on port `52189` |
+| `ALOFT_SAVE_ROOT` | Explicit Aloft save root | Discovered below the current Windows user's local application data |
+| `ALOFT_MANAGED_DIR` | Explicit Aloft managed assembly directory | Discovered through registered Steam libraries |
+| `ALOFT_PROFILE` | Explicit profile directory name | Most recently modified readable profile |
+| `ALOFT_WORLD` | Explicit world directory name | Most recently modified readable world |
 
-Example:
-
-```powershell
-$env:ALOFT_PROFILE='Data06'
-$env:ALOFT_WORLD='w_New_World'
-npm start
-```
+Override values must come from the user's own Aloft installation and save directory. Do not copy example paths or profile names from another system.
 
 ## Build the runtime bridge
 
@@ -61,16 +63,12 @@ Install BepInEx 5 into Aloft, close the game, and run:
 .\scripts\build-runtime-bridge.ps1
 ```
 
-The script discovers Aloft through Steam. Use `-AloftRoot` when discovery is not possible:
-
-```powershell
-.\scripts\build-runtime-bridge.ps1 -AloftRoot 'E:\SteamLibrary\steamapps\common\Aloft'
-```
+The script discovers Aloft through all Steam libraries registered for the current user. Its optional `-AloftRoot` parameter accepts the directory containing `Aloft.exe` when discovery is not possible.
 
 ## Install the runtime bridge
 
 ```powershell
-.\scripts\install-runtime-bridge.ps1 -AloftRoot 'E:\SteamLibrary\steamapps\common\Aloft'
+.\scripts\install-runtime-bridge.ps1
 ```
 
 The installer refuses to update the DLL while Aloft is running and verifies the copied file with SHA-256. Start Aloft afterward and load a world. The map switches from `SAVE` to `LIVE` automatically.

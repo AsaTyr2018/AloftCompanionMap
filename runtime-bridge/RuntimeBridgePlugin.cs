@@ -19,7 +19,7 @@ namespace AloftCompanion.RuntimeBridge
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     public sealed class RuntimeBridgePlugin : BaseUnityPlugin
     {
-        public const string PluginGuid = "de.lenz.aloft.companion.runtime";
+        public const string PluginGuid = "aloftcompanion.runtimebridge";
         public const string PluginName = "Aloft Companion Runtime Bridge";
         public const string PluginVersion = "0.1.0";
         public const int Port = 52189;

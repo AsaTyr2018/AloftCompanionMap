@@ -1,14 +1,38 @@
 param(
-    [Parameter(Mandatory)]
     [string]$AloftRoot,
     [string]$BridgePath
 )
 
 $ErrorActionPreference = 'Stop'
-$resolvedAloftRoot = (Resolve-Path -LiteralPath $AloftRoot).Path
-if (-not (Test-Path -LiteralPath (Join-Path $resolvedAloftRoot 'Aloft.exe'))) {
-    throw "Aloft.exe was not found below '$resolvedAloftRoot'."
+
+function Find-AloftRoot {
+    if ($AloftRoot) {
+        $resolved = (Resolve-Path -LiteralPath $AloftRoot).Path
+        if (Test-Path -LiteralPath (Join-Path $resolved 'Aloft.exe')) { return $resolved }
+        throw "Aloft.exe was not found below the supplied AloftRoot."
+    }
+
+    $libraries = [Collections.Generic.List[string]]::new()
+    $steamPath = (Get-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -Name SteamPath -ErrorAction SilentlyContinue).SteamPath
+    if ($steamPath) {
+        $libraries.Add(($steamPath -replace '/', '\'))
+        $vdfPath = Join-Path $steamPath 'steamapps\libraryfolders.vdf'
+        if (Test-Path -LiteralPath $vdfPath) {
+            foreach ($match in [regex]::Matches((Get-Content -LiteralPath $vdfPath -Raw), '"path"\s+"([^"]+)"')) {
+                $libraries.Add(($match.Groups[1].Value -replace '\\\\', '\'))
+            }
+        }
+    }
+
+    foreach ($library in $libraries | Select-Object -Unique) {
+        $candidate = Join-Path $library 'steamapps\common\Aloft'
+        if (Test-Path -LiteralPath (Join-Path $candidate 'Aloft.exe')) { return $candidate }
+    }
+
+    throw 'Aloft installation not found through Steam. Pass -AloftRoot explicitly.'
 }
+
+$resolvedAloftRoot = Find-AloftRoot
 if (Get-Process -Name Aloft -ErrorAction SilentlyContinue) {
     throw 'Close Aloft before installing or updating the runtime bridge.'
 }

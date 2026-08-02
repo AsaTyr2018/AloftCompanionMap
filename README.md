@@ -16,7 +16,7 @@ A local, live-updating companion map for **Aloft**. The application reads the ac
 
 ## Getting started
 
-Requirements: Windows, Node.js 20 or newer, PowerShell 5.1, and a local Steam installation of Aloft.
+Savegame mode requires Windows, Node.js 20 or newer, PowerShell 5.1, and a local Steam installation of Aloft. It does **not** require BepInEx or the runtime bridge.
 
 ```powershell
 npm start
@@ -26,11 +26,15 @@ Open `http://127.0.0.1:4173`. The first scan may take a few seconds because the 
 
 ### Published release archive
 
-The release ZIP includes a compiled runtime bridge. Install BepInEx 5 into Aloft, close the game, and run:
+The release ZIP includes the compiled Aloft Companion runtime bridge, but it does not include BepInEx itself. Live mode requires **BepInEx 5 x64 for Unity Mono** installed in the directory that contains `Aloft.exe`.
+
+After installing BepInEx, start Aloft once so BepInEx can initialize, close the game, and run:
 
 ```powershell
-.\scripts\install-runtime-bridge.ps1 -AloftRoot 'E:\SteamLibrary\steamapps\common\Aloft'
+.\scripts\install-runtime-bridge.ps1
 ```
+
+The installer discovers Aloft across registered Steam libraries. Use its optional `-AloftRoot` parameter only when automatic discovery cannot locate the game.
 
 ### Source checkout
 
@@ -38,7 +42,7 @@ When running from source, build and install the runtime bridge while the game is
 
 ```powershell
 .\scripts\build-runtime-bridge.ps1
-.\scripts\install-runtime-bridge.ps1 -AloftRoot 'E:\SteamLibrary\steamapps\common\Aloft'
+.\scripts\install-runtime-bridge.ps1
 ```
 
 Detailed instructions and configuration options are available in [docs/setup.md](docs/setup.md).
@@ -60,15 +64,7 @@ By default, the application discovers:
 - The game installation through Steam libraries listed in `libraryfolders.vdf`
 - The most recently modified profile and world combination matching `Data*\Saves\*\_map.map`
 
-Paths and selections can be overridden with environment variables:
-
-```powershell
-$env:ALOFT_SAVE_ROOT='D:\Backups\Aloft'
-$env:ALOFT_MANAGED_DIR='E:\SteamLibrary\steamapps\common\Aloft\Aloft_Data\Managed'
-$env:ALOFT_PROFILE='Data06'
-$env:ALOFT_WORLD='w_New_World'
-npm start
-```
+Automatic discovery can be overridden through `ALOFT_SAVE_ROOT`, `ALOFT_MANAGED_DIR`, `ALOFT_PROFILE`, and `ALOFT_WORLD`. Each variable accepts the corresponding path or directory name from the user's own installation. Most users do not need to set any of them.
 
 ## Privacy
 
