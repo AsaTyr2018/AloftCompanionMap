@@ -4,6 +4,8 @@ A local, live-updating companion map for **Aloft**. The application reads the ac
 
 > This is an unofficial community project. It is not affiliated with or endorsed by Astrolabe Interactive or the publishers of Aloft. No game assets or assemblies are distributed with this repository.
 
+![Aloft Companion Map showing the interactive world overview, map layers, cluster focus, and island inspector](docs/assets/aloft-companion-map-overview.jpg)
+
 ## Features
 
 - Interactive SVG ring map matching the in-game world orientation
