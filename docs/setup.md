@@ -7,13 +7,13 @@
 - PowerShell 5.1 or newer
 - A local Steam installation of Aloft
 - .NET SDK 8 or newer only when building the runtime bridge from source
-- BepInEx 5 x64 for Unity Mono only when using live mode
+- [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) x64 for Unity Mono only when using live mode
 
 Savegame-only mode does not require BepInEx or the runtime bridge.
 
 ## Live-mode dependency
 
-The companion's live integration is a BepInEx plugin. BepInEx 5 must be installed in the same game directory as `Aloft.exe`. The first Aloft launch after installing BepInEx creates and initializes its folders. Close Aloft before copying or updating the companion bridge.
+The companion's live integration is a BepInEx plugin. Download the official [`BepInEx_win_x64_5.4.23.5.zip`](https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip) asset and extract it into the same game directory as `Aloft.exe`. Do not use BepInEx 6 or an IL2CPP package. The first Aloft launch after installing BepInEx creates and initializes its folders. Close Aloft before copying or updating the companion bridge.
 
 The project and release archive include only `AloftCompanion.RuntimeBridge.dll`; they do not bundle BepInEx, Unity, Aloft assemblies, or game assets.
 

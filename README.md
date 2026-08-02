@@ -28,7 +28,7 @@ Open `http://127.0.0.1:4173`. The first scan may take a few seconds because the 
 
 ### Published release archive
 
-The release ZIP includes the compiled Aloft Companion runtime bridge, but it does not include BepInEx itself. Live mode requires **BepInEx 5 x64 for Unity Mono** installed in the directory that contains `Aloft.exe`.
+The release ZIP includes the compiled Aloft Companion runtime bridge, but it does not include BepInEx itself. Live mode requires **[BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) x64 for Unity Mono** installed in the directory that contains `Aloft.exe`. Download the official [`BepInEx_win_x64_5.4.23.5.zip`](https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip) asset; do not use BepInEx 6 or an IL2CPP build.
 
 After installing BepInEx, start Aloft once so BepInEx can initialize, close the game, and run:
 
