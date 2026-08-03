@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#160f0b">
+  <title>Sandbox Modifier · Aloft Companion Map</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/modifier.css">
+</head>
+<body class="modifier-page">
+  <div class="modifier-shell">
+    <header class="modifier-topbar">
+      <a class="brand" href="/" aria-label="Return to Aloft Companion Map">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>ALOFT</strong><small>COMPANION MAP</small></span>
+      </a>
+      <div class="modifier-heading">
+        <span class="eyebrow">EXPERIMENTAL TOOL</span>
+        <h1>Sandbox Save Modifier</h1>
+      </div>
+      <a class="back-to-map" href="/">← BACK TO MAP</a>
+    </header>
+
+    <main class="modifier-main">
+      <section class="danger-banner" aria-labelledby="danger-title">
+        <span class="danger-symbol" aria-hidden="true">!</span>
+        <div>
+          <span class="eyebrow">DANGER · MIGHT BREAK YOUR GAME</span>
+          <h2 id="danger-title">Experimental save editing can corrupt a world or break progression.</h2>
+          <p>The active source save is never modified. Aloft Companion creates a separate world, character, and Home Island, then stores private revisions outside the game's save directory. Only modify the sandbox while it is not loaded in Aloft.</p>
+        </div>
+      </section>
+
+      <section class="modifier-grid">
+        <aside class="modifier-sidebar">
+          <section class="modifier-card source-card">
+            <span class="eyebrow">READ-ONLY SOURCE</span>
+            <h2 id="source-world">Loading savegame …</h2>
+            <dl>
+              <div><dt>PROFILE</dt><dd id="source-profile">—</dd></div>
+              <div><dt>WORLD ID</dt><dd id="source-id">—</dd></div>
+              <div><dt>STATE</dt><dd id="source-state">Checking …</dd></div>
+            </dl>
+          </section>
+
+          <section class="modifier-card acknowledgement-card">
+            <span class="eyebrow">SAFETY INTERLOCK</span>
+            <label class="danger-check">
+              <input id="source-readonly" type="checkbox">
+              <span>I understand that the original remains read-only and only the generated sandbox will be changed.</span>
+            </label>
+            <label class="acknowledgement-input">
+              <span>TYPE <b>I UNDERSTAND</b> TO CONTINUE</span>
+              <input id="acknowledgement" type="text" autocomplete="off" spellcheck="false" placeholder="I UNDERSTAND">
+            </label>
+          </section>
+
+          <section class="modifier-card sandbox-list-card">
+            <div class="card-heading">
+              <span class="eyebrow">LINKED SANDBOXES</span>
+              <button id="refresh-status" class="text-button" type="button">REFRESH</button>
+            </div>
+            <div id="sandbox-list" class="sandbox-list"><p class="empty-note">No sandbox created yet.</p></div>
+          </section>
+        </aside>
+
+        <div class="modifier-content">
+          <section class="modifier-card mode-card">
+            <span class="eyebrow">1 · CHOOSE ONE MODE</span>
+            <h2>Preset or Custom</h2>
+            <p class="section-copy">The modes are mutually exclusive. Switching modes clears the inactive selection before anything is submitted.</p>
+            <div class="mode-switch" role="radiogroup" aria-label="Configuration mode">
+              <label>
+                <input type="radio" name="configuration-mode" value="preset" checked>
+                <span><b>PRESET</b><small>Use a curated sandbox profile</small></span>
+              </label>
+              <label>
+                <input type="radio" name="configuration-mode" value="custom">
+                <span><b>CUSTOM</b><small>Choose each supported setting</small></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="modifier-card configuration-card">
+            <fieldset id="preset-options" class="configuration-panel">
+              <legend><span class="eyebrow">2 · SELECT A PRESET</span></legend>
+              <div class="preset-grid">
+                <label class="option-card">
+                  <input type="radio" name="preset" value="builder" checked>
+                  <span class="option-icon">⌂</span>
+                  <span><b>Creative Builder</b><small>Creative tools, cheats, starting kit, and starting knowledge.</small></span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="preset" value="explorer">
+                  <span class="option-icon">◇</span>
+                  <span><b>Peaceful Explorer</b><small>Peaceful world with the starting kit and knowledge.</small></span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="preset" value="unrestricted">
+                  <span class="option-icon">∞</span>
+                  <span><b>Unrestricted Sandbox</b><small>Creative, peaceful, cheats, kit, and knowledge enabled.</small></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset id="custom-options" class="configuration-panel" disabled hidden>
+              <legend><span class="eyebrow">2 · BUILD A CUSTOM PROFILE</span></legend>
+              <div class="custom-grid">
+                <label><span><b>Creative Mode</b><small>Enable Aloft's native creative-world flag.</small></span><input type="checkbox" data-option="creativeMode"></label>
+                <label><span><b>Peaceful Mode</b><small>Enable Aloft's native peaceful-world flag.</small></span><input type="checkbox" data-option="peacefulMode"></label>
+                <label><span><b>Start Cheats</b><small>Enable the game-defined starting cheat option.</small></span><input type="checkbox" data-option="startCheats"></label>
+                <label><span><b>Starting Kit</b><small>Request Aloft's configured starting kit.</small></span><input type="checkbox" data-option="startKit"></label>
+                <label><span><b>Starting Knowledge</b><small>Request Aloft's configured starting knowledge.</small></span><input type="checkbox" data-option="startKnowledge"></label>
+              </div>
+              <p class="experimental-note">Starting Kit and Starting Knowledge are native save fields. On an existing world, Aloft may only evaluate them on the first sandbox load.</p>
+            </fieldset>
+          </section>
+
+          <section class="modifier-card action-card">
+            <span class="eyebrow">3 · CREATE OR REVISE</span>
+            <div class="action-layout">
+              <label class="sandbox-name-field">
+                <span>SANDBOX NAME</span>
+                <input id="sandbox-name" type="text" maxlength="48" placeholder="My World Sandbox">
+                <small>Used only when creating a new sandbox pair.</small>
+              </label>
+              <div class="selected-target">
+                <span>TARGET</span>
+                <strong id="selected-target">NEW SANDBOX</strong>
+                <small id="selected-target-detail">World + character + Home Island</small>
+              </div>
+            </div>
+            <div id="operation-message" class="operation-message" role="status" aria-live="polite"></div>
+            <button id="apply-operation" class="danger-action" type="button" disabled>
+              <span id="apply-label">CREATE SANDBOX COPY</span>
+              <small>Source remains read-only</small>
+            </button>
+          </section>
+
+          <section class="modifier-card revision-card" id="revision-card" hidden>
+            <div class="card-heading">
+              <div><span class="eyebrow">INTERNAL REVISION STORE</span><h2>Restore a sandbox revision</h2></div>
+              <span class="revision-count" id="revision-count">0 REVISIONS</span>
+            </div>
+            <p class="section-copy">Restoring replaces only the selected sandbox pair. The original source save is never a restore target.</p>
+            <div id="revision-list" class="revision-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="modifier-footer">
+      <span>LOCAL ONLY · NO CLOUD UPLOAD</span>
+      <span id="footer-state">Waiting for savegame status</span>
+      <a href="https://github.com/AsaTyr2018/AloftCompanionMap" target="_blank" rel="noreferrer">github.com/AsaTyr2018/AloftCompanionMap</a>
+    </footer>
+  </div>
+  <script type="module" src="/modifier.js"></script>
+</body>
+</html>

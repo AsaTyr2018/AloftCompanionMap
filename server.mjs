@@ -3,12 +3,14 @@ import { spawn } from "node:child_process";
 import { promises as fs, watch as watchDirectory } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SandboxManager } from "./sandbox-manager.mjs";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(rootDir, "public");
 const cacheDir = path.join(rootDir, ".cache");
 const cachePath = path.join(cacheDir, "map.json");
 const readerPath = path.join(rootDir, "scripts", "read-save.ps1");
+const sandboxWriterPath = path.join(rootDir, "scripts", "rewrite-sandbox.ps1");
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "127.0.0.1";
 const runtimeUrl = process.env.ALOFT_RUNTIME_URL || "http://127.0.0.1:52189/live";
@@ -44,6 +46,31 @@ let runtimeState = {
   lastWorldSequence: null
 };
 const eventClients = new Set();
+const sandboxManager = new SandboxManager({ scriptPath: sandboxWriterPath });
+
+async function readJsonBody(request, maximumBytes = 64 * 1024) {
+  let body = "";
+  for await (const chunk of request) {
+    body += chunk;
+    if (Buffer.byteLength(body, "utf8") > maximumBytes) throw new Error("Request body is too large.");
+  }
+  if (!body) return {};
+  try { return JSON.parse(body); }
+  catch { throw new Error("Request body must be valid JSON."); }
+}
+
+function requireDangerAcknowledgement(payload) {
+  if (payload?.acknowledgement !== "I UNDERSTAND" || payload?.sourceReadOnly !== true) {
+    throw new Error("The danger acknowledgement and read-only source confirmation are required.");
+  }
+}
+
+function sandboxRuntimeContext() {
+  return {
+    ...runtimeState,
+    currentWorldId: state.data?.world?.uniqueId != null ? String(state.data.world.uniqueId) : null
+  };
+}
 
 function sendJson(response, statusCode, value) {
   response.writeHead(statusCode, {
@@ -304,6 +331,54 @@ const server = createServer(async (request, response) => {
   if (url.pathname === "/api/rescan" && request.method === "POST") {
     scheduleRead("Manual scan in progress …", 50);
     sendJson(response, 202, publicState());
+    return;
+  }
+
+  if (url.pathname === "/api/modifier/status" && request.method === "GET") {
+    try {
+      sendJson(response, 200, await sandboxManager.status(state.data, runtimeState));
+    } catch (error) {
+      sendJson(response, 500, { error: error.message });
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/modifier/create" && request.method === "POST") {
+    try {
+      const payload = await readJsonBody(request);
+      requireDangerAcknowledgement(payload);
+      const result = await sandboxManager.create(state.data, payload.selection, payload.name);
+      scheduleRead("Sandbox save created; refreshing map …", 350);
+      sendJson(response, 201, { ok: true, sandboxId: result.manifest.id, result: result.result });
+    } catch (error) {
+      sendJson(response, 400, { error: error.message });
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/modifier/apply" && request.method === "POST") {
+    try {
+      const payload = await readJsonBody(request);
+      requireDangerAcknowledgement(payload);
+      const result = await sandboxManager.apply(payload.sandboxId, payload.selection, sandboxRuntimeContext());
+      scheduleRead("Sandbox revision applied; refreshing map …", 350);
+      sendJson(response, 200, { ok: true, sandboxId: result.id });
+    } catch (error) {
+      sendJson(response, 400, { error: error.message });
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/modifier/restore" && request.method === "POST") {
+    try {
+      const payload = await readJsonBody(request);
+      requireDangerAcknowledgement(payload);
+      const result = await sandboxManager.restore(payload.sandboxId, payload.revisionId, sandboxRuntimeContext());
+      scheduleRead("Sandbox revision restored; refreshing map …", 350);
+      sendJson(response, 200, { ok: true, sandboxId: result.id });
+    } catch (error) {
+      sendJson(response, 400, { error: error.message });
+    }
     return;
   }
 

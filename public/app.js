@@ -12,7 +12,7 @@ const elements = Object.fromEntries([
   "stat-islands", "stat-explored", "stat-poi", "last-update", "inspector-empty",
   "inspector-content", "detail-status", "detail-index", "detail-title", "detail-subtitle",
   "detail-x", "detail-y", "detail-z", "detail-tags", "detail-poi", "detail-guid",
-  "detail-template", "zoom-in", "zoom-out", "fit-map", "locate-player", "rescan", "reset-filters"
+  "detail-template", "zoom-in", "zoom-out", "fit-map", "locate-player", "rescan", "reset-filters", "modifier-link"
   , "current-cluster", "current-cluster-label"
 ].map(id => [id, document.getElementById(id)]));
 
@@ -454,6 +454,12 @@ elements["locate-player"].addEventListener("click", locatePlayer);
 elements.rescan.addEventListener("click", async () => {
   setStatus({ phase: "refreshing", message: "Manual scan in progress …" });
   await fetch("/api/rescan", { method: "POST" });
+});
+elements["modifier-link"].addEventListener("click", event => {
+  const proceed = window.confirm(
+    "DANGER · MIGHT BREAK YOUR GAME\n\nThe Sandbox Save Modifier is experimental. It creates a separate save pair, but malformed or incompatible changes may still break the sandbox or game progression.\n\nOpen the modifier?"
+  );
+  if (!proceed) event.preventDefault();
 });
 
 elements["world-map"].addEventListener("wheel", event => {

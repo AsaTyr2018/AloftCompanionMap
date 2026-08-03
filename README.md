@@ -14,6 +14,7 @@ A local, live-updating companion map for **Aloft**. The application reads the ac
 - Live player, cluster, and Home Island tracking through a read-only runtime bridge
 - Island-sized markers, search, filters, close-up cluster navigation, and a detail inspector
 - Wind lane, Titan, quest, fresco, beacon, knowledge, anchor, atlas, scan, and glider pattern layers
+- Experimental Sandbox Save Modifier with isolated save copies, presets or custom settings, and revision restore
 - Local-only operation with no account, cloud service, or telemetry
 
 ## Getting started
@@ -58,6 +59,19 @@ The map selects its data source automatically:
 
 The runtime bridge lives in `runtime-bridge/` and is built as a BepInEx 5 plugin. It is read-only and exposes data only on `127.0.0.1:52189`. The complete world structure still comes from the savegame; runtime data is applied as a temporary live overlay.
 
+## Experimental Sandbox Save Modifier
+
+Open `http://127.0.0.1:4173/modifier.html` or use the warning link in the map footer. This feature is deliberately separated from the map and requires an explicit danger acknowledgement.
+
+The active source save is always treated as read-only. Creating a sandbox clones the selected world save, its matching character save, and the Home Island data into a new game-visible world with a new identity. Changes are applied only to that sandbox while it is not loaded in Aloft.
+
+Choose exactly one editing mode:
+
+- **Preset:** Apply a curated configuration such as Creative Builder, Peaceful Explorer, or Unrestricted Sandbox.
+- **Custom:** Select individual supported changes yourself.
+
+The application keeps internal revisions in `%LOCALAPPDATA%\AloftCompanionMap\sandbox-revisions`, allowing a sandbox pair to be restored to an earlier state without creating another visible save for every edit. Writes use staging, post-write deserialization checks, and paired rollback handling, but this remains an experimental save editor: future Aloft updates or unsupported value combinations may still damage the sandbox or its progression. Keep the original save and never modify a world that is currently loaded.
+
 ## Automatic discovery
 
 By default, the application discovers:
@@ -79,6 +93,7 @@ The application binds only to `127.0.0.1`. Savegame data never leaves the comput
 - Automatic runtime polling with savegame fallback
 - Read-only BepInEx bridge for Unity runtime data
 - GZip and ZeroFormatter reader using the locally installed Aloft assemblies
+- Staged and round-trip-validated ZeroFormatter sandbox writer with paired rollback
 - Interactive, responsive SVG map
 - Local cache at `.cache/map.json`
 
