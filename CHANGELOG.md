@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-08-04
+
+### Added
+
+- Experimental Sandbox Save Modifier on a dedicated warning-gated page.
+- Mutually exclusive curated preset and custom editing modes.
+- Isolated cloning of the world, character, and Home Island save data under a new world identity.
+- Internal sandbox revision history with restore support.
+
+### Changed
+
+- Added a Sandbox Modifier entry to the map footer.
+- Included the sandbox manager, ZeroFormatter writer, modifier UI, and tests in release packaging.
+
+### Safety
+
+- The active source save remains read-only.
+- Sandbox changes require explicit danger acknowledgement and are rejected while the target world is loaded.
+- Writes use a stable source snapshot, staging, round-trip validation, and paired transaction rollback.
+
 ## [0.1.0] - 2026-08-03
 
 ### Added
