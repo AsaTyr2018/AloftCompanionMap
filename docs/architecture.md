@@ -6,9 +6,9 @@ Aloft Companion Map is a local three-part application:
 
 1. A Node.js HTTP server coordinates data sources and serves the web interface.
 2. A PowerShell save reader deserializes the selected Aloft savegame through assemblies from the user's local game installation.
-3. An optional read-only BepInEx plugin exposes lightweight Unity runtime data over a loopback-only HTTP endpoint.
+3. An optional BepInEx plugin exposes lightweight Unity runtime data and explicitly enabled native map actions over loopback-only HTTP endpoints.
 
-The browser receives the persistent world model from the save reader and applies runtime data as an in-memory overlay. Runtime data is never written back to the game or savegame.
+The browser receives the persistent world model from the save reader and applies runtime data as an in-memory overlay. Telemetry is never written back. Only explicitly enabled waypoint and experimental teleport tools can request a native runtime action; source-save reading remains non-mutating.
 
 ## Components
 
@@ -43,7 +43,7 @@ Refresh rates intentionally reflect runtime cost:
 - Full platform collection: once at world load and every 60 seconds.
 - Wind lanes: delayed until world initialization and captured once after a successful result.
 
-The bridge provides `/live`, `/world`, and `/health`. The server supplies the saved Home Island GUID in the `/live` query so the bridge can resolve and cache only that platform.
+The bridge provides `/live`, `/world`, `/health`, and a session-authenticated `/command` endpoint. The server supplies the saved Home Island GUID in the `/live` query so the bridge can resolve and cache only that platform. Island contents are inspected on demand for the selected GUID and throttled in the web client; no full-world content scan runs in the live loop.
 
 ### Web client
 

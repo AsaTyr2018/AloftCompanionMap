@@ -34,7 +34,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $projectRoot 'docs') -Destination $stageRoot -Recurse
     [IO.Directory]::CreateDirectory((Join-Path $stageRoot 'scripts')) | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectRoot 'scripts\read-save.ps1'),(Join-Path $projectRoot 'scripts\rewrite-sandbox.ps1'),(Join-Path $projectRoot 'scripts\install-runtime-bridge.ps1') -Destination (Join-Path $stageRoot 'scripts')
-    Copy-Item -LiteralPath (Join-Path $projectRoot 'server.mjs'),(Join-Path $projectRoot 'sandbox-manager.mjs'),(Join-Path $projectRoot 'package.json'),(Join-Path $projectRoot 'README.md'),(Join-Path $projectRoot 'LICENSE'),(Join-Path $projectRoot 'CHANGELOG.md'),(Join-Path $projectRoot 'CODE_OF_CONDUCT.md'),(Join-Path $projectRoot 'CONTRIBUTING.md'),(Join-Path $projectRoot 'SECURITY.md'),(Join-Path $projectRoot 'SUPPORT.md') -Destination $stageRoot
+    Copy-Item -LiteralPath (Join-Path $projectRoot 'server.mjs'),(Join-Path $projectRoot 'sandbox-manager.mjs'),(Join-Path $projectRoot 'runtime-actions.mjs'),(Join-Path $projectRoot 'package.json'),(Join-Path $projectRoot 'README.md'),(Join-Path $projectRoot 'LICENSE'),(Join-Path $projectRoot 'CHANGELOG.md'),(Join-Path $projectRoot 'CODE_OF_CONDUCT.md'),(Join-Path $projectRoot 'CONTRIBUTING.md'),(Join-Path $projectRoot 'SECURITY.md'),(Join-Path $projectRoot 'SUPPORT.md') -Destination $stageRoot
 
     $pluginStage = Join-Path $stageRoot 'BepInEx\plugins\AloftCompanion'
     [IO.Directory]::CreateDirectory($pluginStage) | Out-Null

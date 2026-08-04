@@ -1,6 +1,6 @@
 # Aloft Companion Map
 
-A local, live-updating companion map for **Aloft**. The application reads the active savegame directly from the local save directory and displays islands, statuses, biomes, quests, frescoes, beacons, points of interest, Titans, the Home Island, wind lanes, and the player position on an interactive ring map.
+A local, live-updating companion map for **Aloft**. The application reads the active savegame directly from the local save directory and displays islands, statuses, biomes, quests, frescoes, beacons, points of interest, resources, flora, fauna, Titans, the Home Island, wind lanes, and the player position on an interactive ring map.
 
 > This is an unofficial community project. It is not affiliated with or endorsed by Astrolabe Interactive or the publishers of Aloft. No game assets or assemblies are distributed with this repository.
 
@@ -11,7 +11,9 @@ A local, live-updating companion map for **Aloft**. The application reads the ac
 - Interactive SVG ring map matching the in-game world orientation
 - Automatic discovery of Steam installations, profiles, worlds, and savegames
 - Seamless savegame fallback when Aloft is not running
-- Live player, cluster, and Home Island tracking through a read-only runtime bridge
+- Live player, cluster, and Home Island tracking through a loopback-only runtime bridge
+- Optional native in-game waypoint placement and warning-gated experimental island teleport
+- Expected, saved, and targeted live resource, flora, and fauna inspection
 - Island-sized markers, search, filters, close-up cluster navigation, and a detail inspector
 - Wind lane, Titan, quest, fresco, beacon, knowledge, anchor, atlas, scan, and glider pattern layers
 - Experimental Sandbox Save Modifier with isolated save copies, presets or custom settings, and revision restore
@@ -25,7 +27,7 @@ Savegame mode requires Windows, Node.js 20 or newer, PowerShell 5.1, and a local
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. The first scan may take a few seconds because the decompressed world map is roughly 110 MB. Later requests use the local cache, and savegame changes trigger an automatic rescan.
+Open `http://127.0.0.1:4173`. A full scan can take up to about a minute on a large world because the decompressed map is roughly 110 MB. The interface remains available from its local cache while savegame changes trigger a background rescan.
 
 ### Published release archive
 
@@ -57,7 +59,26 @@ The map selects its data source automatically:
 - **LIVE:** When Aloft is running with the runtime bridge installed, the player position and current cluster update five times per second. The Home Island updates once per second, while all other island platforms refresh once per minute. Wind lanes are captured once after the loaded world has finished initializing.
 - **SAVE:** When the game or runtime bridge is unavailable, the application continues seamlessly with its cache, savegame watcher, and manual rescan option.
 
-The runtime bridge lives in `runtime-bridge/` and is built as a BepInEx 5 plugin. It is read-only and exposes data only on `127.0.0.1:52189`. The complete world structure still comes from the savegame; runtime data is applied as a temporary live overlay.
+The runtime bridge lives in `runtime-bridge/` and is built as a BepInEx 5 plugin. Telemetry remains read-only; only explicitly enabled map tools may send a native waypoint or experimental island-teleport command. The bridge exposes data and its authenticated command endpoint only on `127.0.0.1:52189`. The complete world structure still comes from the savegame; runtime data is applied as a temporary live overlay.
+
+## Runtime map tools
+
+When Aloft is running in a loaded world with the current runtime bridge, the lower-left **Map Tools** panel becomes available:
+
+- **Click to mark in-game:** click an island marker to set Aloft's native island waypoint, or click an empty map position to place a native world waypoint. Dragging the map does not trigger an action.
+- **Experimental teleport:** after accepting the warning, click an island marker to invoke Aloft's native island teleport flow. Free-position teleporting is intentionally not supported.
+
+The two tools are mutually exclusive. Runtime commands execute on Unity's main thread, require a random per-session bridge token, and are accepted by the web application only from its matching loopback origin. Teleport remains experimental even though it uses Aloft's native teleport routine.
+
+## Island contents
+
+Select an island to inspect recognized resources, flora, and fauna. The inspector keeps its sources separate:
+
+- **Expected:** natural populations defined by the island template.
+- **Saved:** persistent natural populations recorded for an island that has been generated.
+- **Live:** objects currently reported by the selected loaded island through a targeted runtime request.
+
+Undiscovered island contents are hidden by default. Enable **Reveal Undiscovered** in the inspector if you explicitly want template spoilers. Live inspection is limited to the selected island and refreshed at most once per minute, avoiding full-world content polling. Recognized entries retain their original Aloft IDs internally; unknown or construction-related populations are not presented as natural island contents.
 
 ## Experimental Sandbox Save Modifier
 
@@ -91,7 +112,7 @@ The application binds only to `127.0.0.1`. Savegame data never leaves the comput
 - Dependency-free Node.js HTTP server
 - Server-Sent Events and recursive savegame watcher
 - Automatic runtime polling with savegame fallback
-- Read-only BepInEx bridge for Unity runtime data
+- Loopback-only BepInEx bridge for Unity telemetry and explicitly enabled native map actions
 - GZip and ZeroFormatter reader using the locally installed Aloft assemblies
 - Staged and round-trip-validated ZeroFormatter sandbox writer with paired rollback
 - Interactive, responsive SVG map

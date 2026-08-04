@@ -12,4 +12,4 @@ If private vulnerability reporting is unavailable, contact the repository mainta
 
 ## Security boundaries
 
-The application is designed for local use and binds its HTTP services to loopback addresses only. It has no authentication layer and must not be exposed through port forwarding, a reverse proxy, a public tunnel, or a non-loopback bind address. The runtime bridge is read-only and does not modify game state.
+The application is designed for local use and binds its HTTP services to loopback addresses only. It must not be exposed through port forwarding, a reverse proxy, a public tunnel, or a non-loopback bind address. Runtime telemetry is read-only. Explicitly enabled waypoint and experimental teleport tools can modify game state through a session-authenticated command endpoint.

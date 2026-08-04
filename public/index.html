@@ -61,6 +61,21 @@
         <input id="current-cluster" type="checkbox" role="switch">
       </label>
 
+      <fieldset class="map-tools" aria-labelledby="map-tools-title">
+        <legend id="map-tools-title">MAP TOOLS</legend>
+        <label class="map-tool mark-tool">
+          <span class="map-tool-icon">⌖</span>
+          <span><strong>Click to mark in-game</strong><small>Island or empty map position</small></span>
+          <input id="click-mark-ingame" type="checkbox" role="switch" disabled>
+        </label>
+        <label class="map-tool teleport-tool">
+          <span class="map-tool-icon">⚠</span>
+          <span><strong>Experimental teleport</strong><small>Island markers only</small></span>
+          <input id="click-teleport-ingame" type="checkbox" role="switch" disabled>
+        </label>
+        <p id="runtime-action-state" class="runtime-action-state" aria-live="polite">Live plugin required</p>
+      </fieldset>
+
       <div class="sidebar-summary">
         <div><span>ISLANDS</span><strong id="stat-islands">—</strong></div>
         <div><span>EXPLORED</span><strong id="stat-explored">—</strong></div>
@@ -163,6 +178,17 @@
         <div class="detail-section">
           <span class="eyebrow">POINTS OF INTEREST</span>
           <div class="poi-list" id="detail-poi"></div>
+        </div>
+        <div class="detail-section island-contents-section">
+          <div class="detail-section-heading">
+            <span class="eyebrow">ISLAND CONTENTS</span>
+            <label class="spoiler-toggle" title="Show expected contents for islands you have not discovered yet">
+              <span>REVEAL UNDISCOVERED</span>
+              <input id="reveal-undiscovered-contents" type="checkbox">
+            </label>
+          </div>
+          <p id="detail-content-status" class="content-status"></p>
+          <div id="detail-content-sources" class="content-sources"></div>
         </div>
         <div class="detail-section detail-meta">
           <span class="eyebrow">SAVEGAME REFERENCE</span>

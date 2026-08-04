@@ -2,6 +2,7 @@ import {
   MAP_CENTER, MAP_RADIUS, currentClusterView, humanize, islandLabel, islandPoiType, islandStatus,
   islandMarkerScale, matchesSearch, mergeRuntimeData, projectPosition, sectorPath, staticMarkerScale, unprojectPosition, worldRadius
 } from "./map-utils.js";
+import { aggregateLiveContents, contentHasEntries } from "./content-utils.js";
 
 const svgNs = "http://www.w3.org/2000/svg";
 const markerDisplayScale = 2.25;
@@ -13,7 +14,8 @@ const elements = Object.fromEntries([
   "inspector-content", "detail-status", "detail-index", "detail-title", "detail-subtitle",
   "detail-x", "detail-y", "detail-z", "detail-tags", "detail-poi", "detail-guid",
   "detail-template", "zoom-in", "zoom-out", "fit-map", "locate-player", "rescan", "reset-filters", "modifier-link"
-  , "current-cluster", "current-cluster-label"
+  , "current-cluster", "current-cluster-label", "click-mark-ingame", "click-teleport-ingame", "runtime-action-state",
+  "reveal-undiscovered-contents", "detail-content-status", "detail-content-sources"
 ].map(id => [id, document.getElementById(id)]));
 
 let mapData = null;
@@ -23,7 +25,13 @@ let selectedGuid = null;
 let query = "";
 let camera = { x: 500, y: 500, size: 1000 };
 let dragging = null;
+let mapPress = null;
 let currentClusterMode = false;
+let latestStatus = null;
+let runtimeActionRunning = false;
+let revealUndiscoveredContents = localStorage.getItem("aloft-reveal-undiscovered-contents") === "true";
+const liveIslandDetails = new Map();
+const liveIslandDetailRequests = new Map();
 const activeFilters = new Set([
   "home", "discovered", "undiscovered", "corrupted", "restored", "fresco", "quest", "beacon", "heavy", "titan",
   "knowledge", "anchor", "atlas", "scan", "gliderpattern", "windlane"
@@ -46,6 +54,7 @@ function formatTime(value) {
 }
 
 function setStatus(status) {
+  latestStatus = status;
   const phase = status.phase || "loading";
   elements["live-state"].dataset.phase = phase;
   elements["live-state"].dataset.mode = status.mode || "savegame";
@@ -55,6 +64,60 @@ function setStatus(status) {
   elements["live-detail"].textContent = status.message || "Local savegame reader";
   elements["loading-title"].textContent = status.error || status.message || "Analyzing savegame";
   elements["loading-card"].hidden = Boolean(mapData) || phase === "ready";
+  updateRuntimeTools();
+}
+
+function updateRuntimeTools() {
+  const available = latestStatus?.mode === "runtime" && runtimeData?.inWorld === true;
+  elements["click-mark-ingame"].disabled = !available || runtimeActionRunning;
+  elements["click-teleport-ingame"].disabled = !available || runtimeActionRunning;
+  if (!available) {
+    elements["click-mark-ingame"].checked = false;
+    elements["click-teleport-ingame"].checked = false;
+    elements["runtime-action-state"].textContent = latestStatus?.mode === "runtime" ? "Load a world to enable runtime tools" : "Live plugin required";
+    elements["runtime-action-state"].className = "runtime-action-state";
+  }
+  document.body.classList.toggle("map-action-active",
+    available && (elements["click-mark-ingame"].checked || elements["click-teleport-ingame"].checked));
+}
+
+function setRuntimeActionMessage(message, type = "") {
+  elements["runtime-action-state"].textContent = message;
+  elements["runtime-action-state"].className = `runtime-action-state${type ? ` ${type}` : ""}`;
+}
+
+async function runRuntimeAction(island, position) {
+  const teleport = elements["click-teleport-ingame"].checked;
+  const mark = elements["click-mark-ingame"].checked;
+  if (!teleport && !mark) return;
+  if (teleport && !island) {
+    setRuntimeActionMessage("Teleport requires an island marker", "error");
+    return;
+  }
+
+  runtimeActionRunning = true;
+  updateRuntimeTools();
+  setRuntimeActionMessage(teleport ? "Sending experimental teleport …" : "Setting in-game waypoint …");
+  try {
+    const response = await fetch("/api/runtime/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: teleport ? "teleport" : "mark",
+        guid: island?.guid || null,
+        position: island ? null : position,
+        acknowledgement: teleport ? "EXPERIMENTAL TELEPORT" : null
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.error || "Runtime action failed.");
+    setRuntimeActionMessage(result.message || "Runtime action accepted", "success");
+  } catch (error) {
+    setRuntimeActionMessage(error.message, "error");
+  } finally {
+    runtimeActionRunning = false;
+    updateRuntimeTools();
+  }
 }
 
 async function fetchMap() {
@@ -86,6 +149,11 @@ function applyRuntimeData(update) {
   if (Array.isArray(update?.lanes)) renderLanes();
   renderPlayer();
   if (currentClusterMode) focusCurrentCluster();
+  updateRuntimeTools();
+  const selectedIsland = mapData.homeIsland?.guid === selectedGuid
+    ? mapData.homeIsland
+    : mapData.islands.find(candidate => candidate.guid === selectedGuid);
+  if (selectedIsland) loadLiveIslandDetails(selectedIsland);
 }
 
 function updateHeader() {
@@ -333,8 +401,99 @@ function selectIsland(island) {
   ].filter(Boolean);
   elements["detail-tags"].replaceChildren(...tags.map(value => tag(value)));
   elements["detail-poi"].replaceChildren(...(island.pqpCategories || []).map(value => tag(humanize(value))));
+  renderIslandContents(island);
+  loadLiveIslandDetails(island);
   renderIslands();
   renderHome();
+}
+
+function contentEntry(entry) {
+  const row = document.createElement("li");
+  const name = document.createElement("span");
+  const count = document.createElement("strong");
+  name.textContent = entry.name;
+  count.textContent = `×${Number(entry.count || 0).toLocaleString("en-US")}`;
+  row.append(name, count);
+  if (entry.ids?.length) row.title = `IDs: ${entry.ids.join(", ")}`;
+  return row;
+}
+
+function contentSource(label, note, contents, kind) {
+  const card = document.createElement("section");
+  card.className = `content-source ${kind}`;
+  const heading = document.createElement("div");
+  heading.className = "content-source-heading";
+  const title = document.createElement("strong");
+  title.textContent = label;
+  const description = document.createElement("small");
+  description.textContent = note;
+  heading.append(title, description);
+  card.append(heading);
+
+  for (const [category, categoryLabel] of [["resources", "Resources"], ["flora", "Flora"], ["fauna", "Fauna"]]) {
+    const group = document.createElement("div");
+    group.className = "content-category";
+    const name = document.createElement("span");
+    name.textContent = categoryLabel;
+    const list = document.createElement("ul");
+    const entries = contents?.[category] || [];
+    if (entries.length) list.append(...entries.map(contentEntry));
+    else {
+      const empty = document.createElement("li");
+      empty.className = "content-empty";
+      empty.textContent = "None detected";
+      list.append(empty);
+    }
+    group.append(name, list);
+    card.append(group);
+  }
+  return card;
+}
+
+function renderIslandContents(island) {
+  elements["detail-content-sources"].replaceChildren();
+  if (!island.discovered && !revealUndiscoveredContents) {
+    elements["detail-content-status"].textContent = "Undiscovered island contents are hidden to avoid spoilers.";
+    return;
+  }
+
+  const sources = [];
+  const live = liveIslandDetails.get(island.guid);
+  if (live && contentHasEntries(live)) sources.push(contentSource("LIVE", "Currently loaded runtime objects", live, "live"));
+  if (island.contents?.savedAvailable && contentHasEntries(island.contents.saved)) {
+    sources.push(contentSource("SAVED", "Persistent objects recorded in the savegame", island.contents.saved, "saved"));
+  }
+  if (contentHasEntries(island.contents?.expected)) {
+    sources.push(contentSource("EXPECTED", "Natural contents defined by the island template", island.contents.expected, "expected"));
+  }
+
+  if (!island.contents) {
+    elements["detail-content-status"].textContent = "Rescan the savegame to analyze island contents.";
+  } else if (!sources.length) {
+    elements["detail-content-status"].textContent = "No recognized resources, flora, or fauna were found.";
+  } else {
+    elements["detail-content-status"].textContent = live
+      ? "Live and save-derived data are shown separately. Hover an entry to see its raw IDs."
+      : "Save-derived data is available. Live objects appear when this island is loaded in Aloft.";
+    elements["detail-content-sources"].append(...sources);
+  }
+}
+
+async function loadLiveIslandDetails(island) {
+  if (latestStatus?.mode !== "runtime" || runtimeData?.inWorld !== true) return;
+  if (!island.discovered && !revealUndiscoveredContents) return;
+  const lastRequest = liveIslandDetailRequests.get(island.guid) || 0;
+  if (Date.now() - lastRequest < 60_000) return;
+  liveIslandDetailRequests.set(island.guid, Date.now());
+  try {
+    const response = await fetch(`/api/runtime/island-details?guid=${encodeURIComponent(island.guid)}`, { cache: "no-store" });
+    const details = await response.json().catch(() => ({}));
+    if (!response.ok || !details.ok) return;
+    liveIslandDetails.set(island.guid, aggregateLiveContents(details));
+    if (selectedGuid === island.guid) renderIslandContents(island);
+  } catch {
+    // Save-derived contents remain available when the runtime bridge cannot inspect this island.
+  }
 }
 
 function tag(text) {
@@ -461,18 +620,58 @@ elements["modifier-link"].addEventListener("click", event => {
   );
   if (!proceed) event.preventDefault();
 });
+elements["click-mark-ingame"].addEventListener("change", event => {
+  if (event.target.checked) elements["click-teleport-ingame"].checked = false;
+  setRuntimeActionMessage(event.target.checked ? "Click an island or empty map position" : "Runtime tool inactive");
+  updateRuntimeTools();
+});
+elements["click-teleport-ingame"].addEventListener("change", event => {
+  if (event.target.checked) {
+    const accepted = window.confirm(
+      "EXPERIMENTAL TELEPORT\n\nThis runtime feature moves your player through Aloft's native island teleport system. It may still cause broken physics, loading issues, or lost progress.\n\nOnly use it in a world you are prepared to recover. Enable click-to-teleport?"
+    );
+    if (!accepted) event.target.checked = false;
+    else elements["click-mark-ingame"].checked = false;
+  }
+  setRuntimeActionMessage(event.target.checked ? "Click an island marker to teleport" : "Runtime tool inactive");
+  updateRuntimeTools();
+});
+elements["reveal-undiscovered-contents"].checked = revealUndiscoveredContents;
+elements["reveal-undiscovered-contents"].addEventListener("change", event => {
+  revealUndiscoveredContents = event.target.checked;
+  localStorage.setItem("aloft-reveal-undiscovered-contents", String(revealUndiscoveredContents));
+  const island = mapData?.homeIsland?.guid === selectedGuid
+    ? mapData.homeIsland
+    : mapData?.islands.find(candidate => candidate.guid === selectedGuid);
+  if (island) {
+    renderIslandContents(island);
+    if (revealUndiscoveredContents) loadLiveIslandDetails(island);
+  }
+});
 
 elements["world-map"].addEventListener("wheel", event => {
   event.preventDefault();
   zoom(event.deltaY > 0 ? 1.14 : .86, svgPointFromEvent(event));
 }, { passive: false });
+elements["world-map"].addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  mapPress = { x: event.clientX, y: event.clientY };
+}, { capture: true });
 elements["world-map"].addEventListener("click", event => {
+  if (!mapPress || Math.hypot(event.clientX - mapPress.x, event.clientY - mapPress.y) > 6) {
+    mapPress = null;
+    return;
+  }
   const marker = event.target.closest?.("[data-guid]");
-  if (!marker || !mapData) return;
-  const island = marker.dataset.guid === mapData.homeIsland?.guid
+  if (!mapData) return;
+  const island = !marker ? null : marker.dataset.guid === mapData.homeIsland?.guid
     ? mapData.homeIsland
     : mapData.islands.find(candidate => candidate.guid === marker.dataset.guid);
   if (island) selectIsland(island);
+  const mapPoint = svgPointFromEvent(event);
+  const worldPosition = unprojectPosition(mapPoint, mapWorldRadius);
+  runRuntimeAction(island, worldPosition);
+  mapPress = null;
 });
 elements["world-map"].addEventListener("pointerdown", event => {
   if (event.button !== 0) return;
@@ -497,7 +696,12 @@ elements["world-map"].addEventListener("pointermove", event => {
 });
 elements["world-map"].addEventListener("pointerup", event => {
   dragging = null;
-  elements["world-map"].releasePointerCapture(event.pointerId);
+  if (elements["world-map"].hasPointerCapture(event.pointerId)) elements["world-map"].releasePointerCapture(event.pointerId);
+  elements["world-map"].classList.remove("dragging");
+});
+elements["world-map"].addEventListener("pointercancel", () => {
+  dragging = null;
+  mapPress = null;
   elements["world-map"].classList.remove("dragging");
 });
 
@@ -507,7 +711,10 @@ events.addEventListener("map-updated", async event => { setStatus(JSON.parse(eve
 events.addEventListener("runtime-updated", event => applyRuntimeData(JSON.parse(event.data)));
 events.addEventListener("runtime-disconnected", async event => {
   runtimeData = null;
+  liveIslandDetails.clear();
+  liveIslandDetailRequests.clear();
   setStatus(JSON.parse(event.data));
+  updateRuntimeTools();
   await fetchMap();
 });
 events.onerror = () => setStatus({ phase: mapData ? "stale" : "error", message: "Restoring live connection …" });

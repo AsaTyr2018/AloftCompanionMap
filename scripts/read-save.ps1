@@ -94,6 +94,58 @@ namespace AloftCompanion {
 '@
 }
 
+if (-not ('AloftCompanion.IslandEntityAnalyzer' -as [type])) {
+    Add-Type -TypeDefinition @'
+namespace AloftCompanion {
+    public sealed class IslandEntitySummary {
+        public int EntityCount;
+        public double MinX = double.MaxValue;
+        public double MaxX = double.MinValue;
+        public double MinZ = double.MaxValue;
+        public double MaxZ = double.MinValue;
+        public readonly System.Collections.Generic.Dictionary<int, int> PopulationCounts = new System.Collections.Generic.Dictionary<int, int>();
+        public readonly System.Collections.Generic.Dictionary<int, int> FoliageCounts = new System.Collections.Generic.Dictionary<int, int>();
+    }
+
+    public static class IslandEntityAnalyzer {
+        private static void Increment(System.Collections.Generic.Dictionary<int, int> values, int id) {
+            int count;
+            values.TryGetValue(id, out count);
+            values[id] = count + 1;
+        }
+
+        public static IslandEntitySummary Analyze(System.Array entities) {
+            var result = new IslandEntitySummary();
+            if (entities == null || entities.Length == 0) return result;
+            var elementType = entities.GetType().GetElementType();
+            var positionField = elementType.GetField("Position");
+            var typeField = elementType.GetField("EntityDataType");
+            var idField = elementType.GetField("EntityDataID");
+            var vectorType = positionField.FieldType;
+            var xField = vectorType.GetField("x");
+            var zField = vectorType.GetField("z");
+            foreach (var entity in entities) {
+                if (entity == null) continue;
+                var position = positionField.GetValue(entity);
+                var x = System.Convert.ToDouble(xField.GetValue(position));
+                var z = System.Convert.ToDouble(zField.GetValue(position));
+                result.EntityCount++;
+                if (x < result.MinX) result.MinX = x;
+                if (x > result.MaxX) result.MaxX = x;
+                if (z < result.MinZ) result.MinZ = z;
+                if (z > result.MaxZ) result.MaxZ = z;
+                var entityType = System.Convert.ToInt32(typeField.GetValue(entity));
+                var entityId = System.Convert.ToInt32(idField.GetValue(entity));
+                if (entityType == 2) Increment(result.FoliageCounts, entityId);
+                else if (entityType == 3) Increment(result.PopulationCounts, entityId);
+            }
+            return result;
+        }
+    }
+}
+'@
+}
+
 $initializer = $aloftAssembly.GetType('ZeroFormatter.ZeroFormatterInitializer')
 $initializer.GetMethod('Register').Invoke($null, @()) | Out-Null
 $deserializeMethod = $zeroFormatterAssembly.GetType('ZeroFormatter.ZeroFormatterSerializer').GetMethods() |
@@ -105,35 +157,186 @@ $entityDataMethod = $aloftAssembly.GetType('Creator.Creator_IO.CreatorEntityExpo
     'GetEntityDatas',
     [Reflection.BindingFlags]'Public,NonPublic,Static'
 )
+$populationIdType = $aloftAssembly.GetType('Utilities.PopulationID+ID')
+$foliageIdType = $aloftAssembly.GetType('Creator.SCreatorFoliage+CreatorFoliageID')
+$templateAnalysisCache = @{}
+$templateCacheHits = 0
+$templateCacheMisses = 0
 
-function Get-IslandFootprint($Island) {
+function New-ContentBuckets {
+    return @{ resources = @{}; flora = @{}; fauna = @{} }
+}
+
+function Add-ContentEntry($Bucket, [string]$Name, [string]$Id, [int]$Count = 1) {
+    if (-not $Bucket.ContainsKey($Name)) {
+        $Bucket[$Name] = [pscustomobject]@{
+            Name = $Name
+            Count = 0
+            Ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        }
+    }
+    $Bucket[$Name].Count += $Count
+    if ($Id) { $Bucket[$Name].Ids.Add($Id) | Out-Null }
+}
+
+function Get-NaturalPopulationClassification([string]$Id) {
+    if (-not $Id) { return $null }
+    if ($Id -match '^Pod(Alpaca|Goat|Sheep|Pheasant)$') {
+        return [pscustomobject]@{ Category = 'fauna'; Name = $Matches[1] }
+    }
+    if ($Id -match '^CritterHabitat') {
+        return [pscustomobject]@{ Category = 'fauna'; Name = 'Critter habitat' }
+    }
+    if ($Id -match '^(Coal|Salt|Windstone|Biome02Firestone|Biome03WhistlingStone|WindstoneGem)') {
+        $name = if ($Id -match 'Firestone') { 'Firestone' } elseif ($Id -match 'WhistlingStone') { 'Whistling Stone' } elseif ($Id -match 'Windstone') { 'Windstone' } elseif ($Id -match '^Coal') { 'Coal' } else { 'Salt' }
+        return [pscustomobject]@{ Category = 'resources'; Name = $name }
+    }
+    if ($Id -match '^(Clay01|Biome03ClayDeposit|ClayRubble)') {
+        return [pscustomobject]@{ Category = 'resources'; Name = 'Clay' }
+    }
+    if ($Id -match '^(IronStump)') {
+        return [pscustomobject]@{ Category = 'resources'; Name = 'Ironwood' }
+    }
+    if ($Id -match '^(HardStone)') {
+        return [pscustomobject]@{ Category = 'resources'; Name = 'Hardstone' }
+    }
+    if ($Id -match '^(Stone\d|Biome0[123]Stone|Biome03StonePile|RockPile|Bones)') {
+        $name = if ($Id -match '^Bones') { 'Bones' } else { 'Stone' }
+        return [pscustomobject]@{ Category = 'resources'; Name = $name }
+    }
+    if ($Id -match '^(FallenLog|Stump)') {
+        return [pscustomobject]@{ Category = 'resources'; Name = 'Wood' }
+    }
+    if ($Id -match '^(Veggie)(.+)$') {
+        return [pscustomobject]@{ Category = 'flora'; Name = $Matches[2] }
+    }
+    if ($Id -match '^(TreeFir|FirElder)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Fir Tree' }
+    }
+    if ($Id -match '^(Tree\d|BalancingTree)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Tree' }
+    }
+    if ($Id -match '(Cactus)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Cactus' }
+    }
+    if ($Id -match '^(AloeVera)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Aloe Vera' }
+    }
+    if ($Id -match '^(FlaxGroup|FlaxBreak)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Flax' }
+    }
+    if ($Id -match '(Sunflower)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Sunflower' }
+    }
+    if ($Id -match '(BerryBush)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Berry Bush' }
+    }
+    if ($Id -match '(Fern)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Fern' }
+    }
+    if ($Id -match '(Vines|Vine)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Vines' }
+    }
+    if ($Id -match '(Flower|Crystanthemeum)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Flowers' }
+    }
+    if ($Id -match '(Bush)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Bushes' }
+    }
+    if ($Id -match '^(Plant|DeadPlant|SickPlant)') {
+        return [pscustomobject]@{ Category = 'flora'; Name = 'Plants' }
+    }
+    return $null
+}
+
+function Add-PopulationContent($Buckets, [int]$Id, [int]$Count = 1) {
+    if (-not [Enum]::IsDefined($populationIdType, $Id)) { return }
+    $rawId = [Enum]::GetName($populationIdType, $Id)
+    $classification = Get-NaturalPopulationClassification $rawId
+    if ($classification) { Add-ContentEntry $Buckets[$classification.Category] $classification.Name $rawId $Count }
+}
+
+function Convert-ContentBuckets($Buckets) {
+    $result = [ordered]@{}
+    foreach ($category in @('resources', 'flora', 'fauna')) {
+        $result[$category] = @($Buckets[$category].Values | Sort-Object Name | ForEach-Object {
+            [ordered]@{ name = $_.Name; count = $_.Count; ids = @($_.Ids | Sort-Object) }
+        })
+    }
+    return $result
+}
+
+function Get-IslandAnalysis($Island) {
     $template = $Island.IslandWithPqp.Island
     $exports = @($template.ExportDatas)
-    if (-not $entityDataMethod -or $exports.Count -eq 0) { return $null }
+    $cacheKey = if ($Island.IslandName) {
+        "instance:$($Island.UniquePlatformId)"
+    } else {
+        "template:$($template.IslandJsonName):$($template.FloatPrecision):$($exports.Count)"
+    }
+    if ($templateAnalysisCache.ContainsKey($cacheKey)) {
+        $script:templateCacheHits++
+        return $templateAnalysisCache[$cacheKey]
+    }
+    $script:templateCacheMisses++
+    $emptyContents = Convert-ContentBuckets (New-ContentBuckets)
+    if (-not $entityDataMethod -or $exports.Count -eq 0) {
+        $emptyResult = [ordered]@{ size = $null; expected = $emptyContents }
+        $templateAnalysisCache[$cacheKey] = $emptyResult
+        return $emptyResult
+    }
 
     try {
         $arguments = New-Object object[] 2
         $arguments[0] = $template.ExportDatas
         $arguments[1] = [single]$template.FloatPrecision
-        $entities = @($entityDataMethod.Invoke($null, $arguments))
-        $positions = @($entities | Where-Object { $null -ne $_ -and $null -ne $_.Position } | ForEach-Object { $_.Position })
-        if ($positions.Count -eq 0) { return $null }
-
-        $minX = ($positions | Measure-Object X -Minimum).Minimum
-        $maxX = ($positions | Measure-Object X -Maximum).Maximum
-        $minZ = ($positions | Measure-Object Z -Minimum).Minimum
-        $maxZ = ($positions | Measure-Object Z -Maximum).Maximum
-        $width = [math]::Max(1, [double]$maxX - [double]$minX)
-        $depth = [math]::Max(1, [double]$maxZ - [double]$minZ)
-        return [ordered]@{
-            width = [math]::Round($width, 2)
-            depth = [math]::Round($depth, 2)
-            diameter = [math]::Round([math]::Max($width, $depth), 2)
-            entityCount = $positions.Count
+        $entities = $entityDataMethod.Invoke($null, $arguments)
+        $summary = [AloftCompanion.IslandEntityAnalyzer]::Analyze($entities)
+        $buckets = New-ContentBuckets
+        $foliageIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($entry in $summary.PopulationCounts.GetEnumerator()) {
+            Add-PopulationContent $buckets ([int]$entry.Key) ([int]$entry.Value)
         }
+        $foliageCount = 0
+        foreach ($entry in $summary.FoliageCounts.GetEnumerator()) {
+            $foliageCount += [int]$entry.Value
+            if ([Enum]::IsDefined($foliageIdType, [int]$entry.Key)) {
+                $foliageIds.Add([Enum]::GetName($foliageIdType, [int]$entry.Key)) | Out-Null
+            }
+        }
+        if ($foliageCount -gt 0) {
+            Add-ContentEntry $buckets.flora 'Decorative foliage' $null $foliageCount
+            foreach ($foliageId in $foliageIds) { $buckets.flora['Decorative foliage'].Ids.Add($foliageId) | Out-Null }
+        }
+
+        $size = $null
+        if ($summary.EntityCount -gt 0) {
+            $width = [math]::Max(1, $summary.MaxX - $summary.MinX)
+            $depth = [math]::Max(1, $summary.MaxZ - $summary.MinZ)
+            $size = [ordered]@{
+                width = [math]::Round($width, 2)
+                depth = [math]::Round($depth, 2)
+                diameter = [math]::Round([math]::Max($width, $depth), 2)
+                entityCount = $summary.EntityCount
+            }
+        }
+
+        $result = [ordered]@{ size = $size; expected = Convert-ContentBuckets $buckets }
+        $templateAnalysisCache[$cacheKey] = $result
+        return $result
     } catch {
-        return $null
+        $failedResult = [ordered]@{ size = $null; expected = $emptyContents }
+        $templateAnalysisCache[$cacheKey] = $failedResult
+        return $failedResult
     }
+}
+
+function Get-SavedContent($Island) {
+    $buckets = New-ContentBuckets
+    foreach ($population in @($Island.Populations)) {
+        if ($null -ne $population) { Add-PopulationContent $buckets ([int]$population.ID) }
+    }
+    return Convert-ContentBuckets $buckets
 }
 
 $worldCandidates = Get-ChildItem -LiteralPath $resolvedSaveRoot -Directory -Filter 'Data*' | ForEach-Object {
@@ -163,6 +366,17 @@ if (-not $selected) { throw 'No readable Aloft world savegame was found.' }
 
 $mapType = $aloftAssembly.GetType('Utilities.SaveMethod01+SavedMapData')
 $mapData = [AloftCompanion.GenericDeserializer]::Invoke($deserializeMethod, $mapType, (Read-SaveBytes $selected.MapPath))
+$contentCatalogPath = Join-Path (Split-Path $PSScriptRoot -Parent) '.cache\island-template-catalog.json'
+if (Test-Path -LiteralPath $contentCatalogPath) {
+    try {
+        $catalog = Get-Content -LiteralPath $contentCatalogPath -Raw | ConvertFrom-Json
+        if ($catalog.schemaVersion -eq 1 -and [string]$catalog.gameVersion -eq [string]$mapData.GameVersion) {
+            foreach ($entry in $catalog.entries.psobject.Properties) { $templateAnalysisCache[$entry.Name] = $entry.Value }
+        }
+    } catch {
+        $templateAnalysisCache.Clear()
+    }
+}
 
 $overviewPath = Join-Path $selected.WorldPath '_overview.json'
 $overview = if (Test-Path -LiteralPath $overviewPath) { Get-Content -LiteralPath $overviewPath -Raw | ConvertFrom-Json } else { $null }
@@ -196,18 +410,24 @@ if ($characterPath) {
         if ($homePath) {
             $savedIslandType = $aloftAssembly.GetType('Utilities.SaveMethod01+SavedIslandData')
             $homeData = [AloftCompanion.GenericDeserializer]::Invoke($deserializeMethod, $savedIslandType, (Read-SaveBytes $homePath))
+            $homeAnalysis = Get-IslandAnalysis $homeData
             $homeIsland = [ordered]@{
                 index = [int]$homeData.InGameIndex
                 guid = $homeData.UniquePlatformId.ToString()
                 name = $homeData.IslandName
                 position = Get-Vector $homeData.Position
                 rotation = Get-Vector $homeData.Rotation
-                size = Get-IslandFootprint $homeData
+                size = $homeAnalysis.size
                 biome = Get-EnumName $homeData.SavedAdditionalData.BiomeID
                 context = Get-EnumName $homeData.SavedAdditionalData.ContextID
                 discovered = $true
                 spawned = $true
                 isHome = $true
+                contents = [ordered]@{
+                    expected = $homeAnalysis.expected
+                    saved = Get-SavedContent $homeData
+                    savedAvailable = $true
+                }
             }
         }
     }
@@ -215,6 +435,7 @@ if ($characterPath) {
 
 $islands = foreach ($island in $mapData.Islands) {
     $boolData = $island.SyncedDataKit.BoolData
+    $analysis = Get-IslandAnalysis $island
     $pqpCategories = @($island.IslandWithPqp.PqpData | ForEach-Object { Get-EnumName $_.PqpCategory } | Where-Object { $_ -and $_ -ne 'None' } | Select-Object -Unique)
     $hasBeacon = (27..31 | Where-Object { Get-BoolAt $boolData $_ }).Count -gt 0
     [ordered]@{
@@ -223,7 +444,7 @@ $islands = foreach ($island in $mapData.Islands) {
         name = $island.IslandName
         position = Get-Vector $island.Position
         rotation = Get-Vector $island.Rotation
-        size = Get-IslandFootprint $island
+        size = $analysis.size
         biome = Get-EnumName $island.SavedAdditionalData.BiomeID
         context = Get-EnumName $island.SavedAdditionalData.ContextID
         quest = Get-EnumName $island.SavedAdditionalData.QuestID
@@ -240,6 +461,11 @@ $islands = foreach ($island in $mapData.Islands) {
         hasLifeTree = Get-BoolAt $boolData 36
         hasLifeSapling = Get-BoolAt $boolData 37
         pqpCategories = $pqpCategories
+        contents = [ordered]@{
+            expected = $analysis.expected
+            saved = Get-SavedContent $island
+            savedAvailable = [bool]$island.SavedAdditionalData.SpawnedIslandAtleastOnce
+        }
     }
 }
 
@@ -275,6 +501,25 @@ $clusters = foreach ($sector in $mapData.SectorDatas) {
 
 $titans = foreach ($titan in $mapData.Titans) {
     [ordered]@{ index = [int]$titan.TitanIndex; position = Get-Vector $titan.Position }
+}
+
+if ($env:ALOFT_CONTENT_CACHE_DIAGNOSTICS -eq '1') {
+    [Console]::Error.WriteLine("Island content cache: $templateCacheHits hit(s), $templateCacheMisses miss(es), $($templateAnalysisCache.Count) entries")
+}
+
+try {
+    $persistedEntries = [ordered]@{}
+    foreach ($entry in $templateAnalysisCache.GetEnumerator() | Where-Object { $_.Key.StartsWith('template:') } | Sort-Object Key) {
+        $persistedEntries[$entry.Key] = $entry.Value
+    }
+    $catalogDirectory = Split-Path $contentCatalogPath -Parent
+    [IO.Directory]::CreateDirectory($catalogDirectory) | Out-Null
+    $temporaryCatalogPath = "$contentCatalogPath.tmp"
+    [ordered]@{ schemaVersion = 1; gameVersion = [string]$mapData.GameVersion; entries = $persistedEntries } |
+        ConvertTo-Json -Depth 8 -Compress | Set-Content -LiteralPath $temporaryCatalogPath -Encoding UTF8
+    Move-Item -LiteralPath $temporaryCatalogPath -Destination $contentCatalogPath -Force
+} catch {
+    # Content caching is an optimization; a cache failure must never block map loading.
 }
 
 $result = [ordered]@{
