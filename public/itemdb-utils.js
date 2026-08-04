@@ -33,3 +33,8 @@ export function recipeOptions(item, recipesByKey, relationship) {
   const keys = relationship === "usedIn" ? item?.usedIn : item?.craftedBy;
   return (keys || []).map(key => recipesByKey.get(key)).filter(Boolean);
 }
+
+export function wikiImageUrl(filename) {
+  const clean = String(filename || "").trim();
+  return clean ? `https://aloft.wiki.gg/wiki/Special:Redirect/file/${encodeURIComponent(clean)}` : null;
+}

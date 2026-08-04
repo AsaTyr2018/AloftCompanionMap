@@ -1,4 +1,4 @@
-import { filterItems, recipeOptions, resolveItem } from "./itemdb-utils.js";
+import { filterItems, recipeOptions, resolveItem, wikiImageUrl } from "./itemdb-utils.js";
 
 const elements = Object.fromEntries([
   "item-search", "type-filter", "category-filter", "clear-item-filters", "item-count", "recipe-count",
@@ -23,6 +23,30 @@ function humanize(value) {
 
 function glyph(item) {
   return ({ building: "⌂", food: "◉", resource: "◆", tool: "⌁", weapon: "⚔" }[item.type] || item.name.charAt(0)).toUpperCase();
+}
+
+function itemArtwork(item) {
+  const imageUrl = wikiImageUrl(item.image);
+  const artwork = document.createElement(imageUrl ? "a" : "div");
+  artwork.className = "item-detail-glyph";
+  artwork.append(textElement("span", "item-glyph-fallback", glyph(item)));
+  if (!imageUrl) return artwork;
+  artwork.classList.add("remote-image");
+  artwork.href = imageUrl;
+  artwork.target = "_blank";
+  artwork.rel = "noopener noreferrer";
+  artwork.title = `Open ${item.image} on the Official Aloft Wiki`;
+  const image = document.createElement("img");
+  image.src = imageUrl;
+  image.alt = `${item.name} inventory icon`;
+  image.referrerPolicy = "no-referrer";
+  image.addEventListener("load", () => artwork.classList.add("image-loaded"), { once: true });
+  image.addEventListener("error", () => {
+    artwork.classList.add("image-unavailable");
+    image.remove();
+  }, { once: true });
+  artwork.append(image);
+  return artwork;
 }
 
 function updateUrl(values, push = false) {
@@ -153,7 +177,7 @@ function renderDetail(item) {
   elements["item-detail"].hidden = false;
   const hero = document.createElement("header");
   hero.className = "item-detail-hero";
-  const icon = textElement("div", "item-detail-glyph", glyph(item));
+  const icon = itemArtwork(item);
   const title = document.createElement("div");
   title.className = "item-detail-title";
   const badges = document.createElement("div");
@@ -168,8 +192,22 @@ function renderDetail(item) {
   factsSection.className = "item-detail-section";
   const facts = document.createElement("dl");
   facts.className = "item-facts";
-  const factValues = [["MAX STACK", item.maxStack ?? "—"], ["LOOTABLE", item.lootable == null ? "Unknown" : item.lootable ? "Yes" : "No"], ["IMAGE REF", item.image || "—"]];
+  const factValues = [["MAX STACK", item.maxStack ?? "—"], ["LOOTABLE", item.lootable == null ? "Unknown" : item.lootable ? "Yes" : "No"]];
   for (const [name, value] of factValues) { const wrapper = document.createElement("div"); wrapper.append(textElement("dt", "", name), textElement("dd", "", String(value))); facts.append(wrapper); }
+  const imageFact = document.createElement("div");
+  imageFact.append(textElement("dt", "", "WIKI IMAGE"));
+  const imageValue = document.createElement("dd");
+  const imageUrl = wikiImageUrl(item.image);
+  if (imageUrl) {
+    const imageLink = document.createElement("a");
+    imageLink.href = imageUrl;
+    imageLink.target = "_blank";
+    imageLink.rel = "noopener noreferrer";
+    imageLink.textContent = item.image;
+    imageValue.append(imageLink);
+  } else imageValue.textContent = "Not available";
+  imageFact.append(imageValue);
+  facts.append(imageFact);
   factsSection.append(textElement("span", "eyebrow", "PROPERTIES"), facts);
 
   const attributesSection = document.createElement("section");

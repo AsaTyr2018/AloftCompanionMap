@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterItems, normalizeItemTerm, recipeOptions, resolveItem } from "../public/itemdb-utils.js";
+import { filterItems, normalizeItemTerm, recipeOptions, resolveItem, wikiImageUrl } from "../public/itemdb-utils.js";
 
 const items = [
   { key: "111", id: 111, name: "Carved Wood", type: "resource", categories: ["Materials"], biomes: [], aliases: [{ key: "carvedwood", name: "Carved Wood" }], craftedBy: ["make-wood"], usedIn: ["make-tool", "make-bench"] },
@@ -22,4 +22,9 @@ test("filters ItemDB results across search, type, and category", () => {
 test("returns every recipe option for ingredients with multiple uses", () => {
   const recipes = new Map([["make-tool", { key: "make-tool" }], ["make-bench", { key: "make-bench" }]]);
   assert.deepEqual(recipeOptions(items[0], recipes, "usedIn").map(recipe => recipe.key), ["make-tool", "make-bench"]);
+});
+
+test("builds safe official-wiki links for inventory images", () => {
+  assert.equal(wikiImageUrl("Carved Wood.png"), "https://aloft.wiki.gg/wiki/Special:Redirect/file/Carved%20Wood.png");
+  assert.equal(wikiImageUrl(""), null);
 });
