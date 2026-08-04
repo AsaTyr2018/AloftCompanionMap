@@ -39,6 +39,7 @@ let debounceTimer = null;
 let saveWatcher = null;
 let runtimePollRunning = false;
 let runtimeTimer = null;
+let lastWorldMismatchScanAt = 0;
 let runtimeState = {
   connected: false,
   data: null,
@@ -78,23 +79,39 @@ function requireDangerAcknowledgement(payload) {
 function sandboxRuntimeContext() {
   return {
     ...runtimeState,
-    currentWorldId: state.data?.world?.uniqueId != null ? String(state.data.world.uniqueId) : null
+    currentWorldId: runtimeState.data?.worldId != null
+      ? String(runtimeState.data.worldId)
+      : state.data?.world?.uniqueId != null ? String(state.data.world.uniqueId) : null
   };
+}
+
+function runtimeWorldMatchesMap(runtime = runtimeState.data, map = state.data) {
+  if (runtime?.worldId == null) return true;
+  if (map?.world?.uniqueId == null) return false;
+  return String(runtime.worldId) === String(map.world.uniqueId);
 }
 
 function publicState() {
   const runtimeConnected = runtimeState.connected;
+  const worldMatch = runtimeWorldMatchesMap();
+  const readerBusy = state.phase === "loading" || state.phase === "refreshing";
   return {
-    phase: runtimeConnected ? "ready" : state.phase,
+    phase: readerBusy ? state.phase : runtimeConnected && worldMatch ? "ready" : state.phase,
     mode: runtimeConnected ? "runtime" : "savegame",
-    message: runtimeConnected
-      ? (runtimeState.data?.inWorld ? "Live data directly from Aloft" : "Aloft detected · loading world")
-      : state.message,
+    message: runtimeConnected && !worldMatch
+      ? "World change detected · loading matching savegame"
+      : readerBusy
+        ? state.message
+        : runtimeConnected
+          ? (runtimeState.data?.inWorld ? "Live data directly from Aloft" : "Aloft detected · loading world")
+          : state.message,
     error: state.error,
     updatedAt: state.updatedAt,
     hasData: Boolean(state.data),
     runtimeConnected,
-    runtimeLastSeenAt: runtimeState.lastSeenAt
+    runtimeLastSeenAt: runtimeState.lastSeenAt,
+    runtimeWorldId: runtimeState.data?.worldId ?? null,
+    worldMatch
   };
 }
 
@@ -222,7 +239,10 @@ async function runReader(reason = "Analyzing savegame …") {
 
 function scheduleRead(reason, delay = 400) {
   clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => runReader(reason), delay);
+  debounceTimer = setTimeout(() => {
+    debounceTimer = null;
+    runReader(reason);
+  }, delay);
 }
 
 async function pollRuntime() {
@@ -263,6 +283,13 @@ async function pollRuntime() {
       lastPlatformSequence: data.platformSequence,
       lastWorldSequence: data.worldSequence
     };
+
+    if (!runtimeWorldMatchesMap(data, state.data) &&
+        !readerRunning && !debounceTimer &&
+        Date.now() - lastWorldMismatchScanAt >= 3000) {
+      lastWorldMismatchScanAt = Date.now();
+      scheduleRead("Loaded world changed · reading matching savegame …", 50);
+    }
 
     const payload = platformChanged || worldChanged
       ? data
@@ -337,6 +364,10 @@ const server = createServer(async (request, response) => {
         sendJson(response, 503, { error: "Live island details require Aloft to be running in a loaded world." });
         return;
       }
+      if (!runtimeWorldMatchesMap()) {
+        sendJson(response, 503, { error: "The loaded world is still being matched to its savegame." });
+        return;
+      }
       const action = normalizeRuntimeAction({ action: "inspect", guid: url.searchParams.get("guid") });
       const knownTargets = [...(state.data?.islands || []), state.data?.homeIsland].filter(Boolean);
       if (!knownTargets.some(island => String(island.guid || "").toLowerCase() === action.guid)) {
@@ -364,6 +395,10 @@ const server = createServer(async (request, response) => {
       }
       if (!runtimeState.connected || !runtimeState.data?.inWorld) {
         sendJson(response, 503, { error: "Aloft must be running in a loaded world with the runtime bridge connected." });
+        return;
+      }
+      if (!runtimeWorldMatchesMap()) {
+        sendJson(response, 503, { error: "The loaded world is still being matched to its savegame." });
         return;
       }
       const action = normalizeRuntimeAction(await readJsonBody(request, 8 * 1024));

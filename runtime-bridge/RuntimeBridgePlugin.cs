@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using BepInEx;
+using Character;
 using Fusion;
 using Lanes;
 using Misc.Player_Waypoint;
@@ -212,6 +213,11 @@ namespace AloftCompanion.RuntimeBridge
                 .Append(DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture))
                 .Append("\",\"inWorld\":")
                 .Append(_player && _player.Movement ? "true" : "false")
+                .Append(",\"worldId\":");
+            var currentWorld = CharacterIO.CurrentWorldData;
+            if (currentWorld != null) builder.Append(currentWorld.UniqueWorldID);
+            else builder.Append("null");
+            builder
                 .Append(",\"player\":");
 
             if (_player && _player.Movement)

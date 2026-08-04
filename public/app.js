@@ -1,6 +1,7 @@
 import {
   MAP_CENTER, MAP_RADIUS, currentClusterView, humanize, islandLabel, islandPoiType, islandStatus,
-  islandMarkerScale, matchesSearch, mergeRuntimeData, projectPosition, sectorPath, staticMarkerScale, unprojectPosition, worldRadius
+  islandMarkerScale, matchesSearch, mergeRuntimeData, projectPosition, runtimeWorldMatchesMap, sectorPath,
+  staticMarkerScale, unprojectPosition, worldRadius
 } from "./map-utils.js";
 import { aggregateLiveContents, contentHasEntries, itemDatabaseHref } from "./content-utils.js";
 
@@ -58,7 +59,7 @@ function setStatus(status) {
   const phase = status.phase || "loading";
   elements["live-state"].dataset.phase = phase;
   elements["live-state"].dataset.mode = status.mode || "savegame";
-  elements["live-label"].textContent = status.mode === "runtime" ? "LIVE" : ({
+  elements["live-label"].textContent = status.worldMatch === false ? "SWITCHING" : phase === "refreshing" ? "REFRESHING" : status.mode === "runtime" ? "LIVE" : ({
     ready: "SAVE", refreshing: "REFRESHING", loading: "CONNECTING", stale: "CACHE", error: "ERROR", starting: "START"
   }[phase] || phase.toUpperCase());
   elements["live-detail"].textContent = status.message || "Local savegame reader";
@@ -68,7 +69,8 @@ function setStatus(status) {
 }
 
 function updateRuntimeTools() {
-  const available = latestStatus?.mode === "runtime" && runtimeData?.inWorld === true;
+  const available = latestStatus?.mode === "runtime" && latestStatus?.worldMatch !== false &&
+    runtimeData?.inWorld === true && runtimeWorldMatchesMap(mapData, runtimeData);
   elements["click-mark-ingame"].disabled = !available || runtimeActionRunning;
   elements["click-teleport-ingame"].disabled = !available || runtimeActionRunning;
   if (!available) {
@@ -140,6 +142,10 @@ function applyRuntimeData(update) {
     platforms: hasPlatformUpdate ? update.platforms : (runtimeData?.platforms || [])
   };
   if (!mapData) return;
+  if (!runtimeWorldMatchesMap(mapData, runtimeData)) {
+    updateRuntimeTools();
+    return;
+  }
   mergeRuntimeData(mapData, runtimeData);
   if (hasPlatformUpdate) {
     updateHeader();

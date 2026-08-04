@@ -24,7 +24,7 @@ export function islandPoiType(island) {
 }
 
 export function mergeRuntimeData(mapData, runtime) {
-  if (!mapData || !runtime?.ready || !runtime.inWorld) return mapData;
+  if (!mapData || !runtime?.ready || !runtime.inWorld || !runtimeWorldMatchesMap(mapData, runtime)) return mapData;
   if (runtime.player?.position) {
     mapData.player ||= {};
     mapData.player.position = runtime.player.position;
@@ -63,6 +63,12 @@ export function mergeRuntimeData(mapData, runtime) {
     };
   }
   return mapData;
+}
+
+export function runtimeWorldMatchesMap(mapData, runtime) {
+  if (runtime?.worldId == null) return true;
+  if (mapData?.world?.uniqueId == null) return false;
+  return String(runtime.worldId) === String(mapData.world.uniqueId);
 }
 
 export function runtimePlatformOffset(islandsByGuid, platforms) {

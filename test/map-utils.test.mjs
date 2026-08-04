@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { currentClusterView, islandMarkerScale, islandPoiType, islandStatus, matchesSearch, mergeRuntimeData, nearestCluster, projectPosition, runtimePlatformOffset, sectorPath, staticMarkerScale, unprojectPosition, worldRadius } from "../public/map-utils.js";
+import { currentClusterView, islandMarkerScale, islandPoiType, islandStatus, matchesSearch, mergeRuntimeData, nearestCluster, projectPosition, runtimePlatformOffset, runtimeWorldMatchesMap, sectorPath, staticMarkerScale, unprojectPosition, worldRadius } from "../public/map-utils.js";
 
 test("projects the world origin to the center of the map", () => {
   assert.deepEqual(projectPosition({ x: 0, y: 100, z: 0 }, 32000), { x: 500, y: 500 });
@@ -80,6 +80,21 @@ test("merges live player and platform state into savegame data", () => {
   assert.deepEqual(map.islands[0].position, { x: 1, y: 2, z: 3 });
   assert.equal(map.islands[0].discovered, true);
   assert.equal(map.islands[0].restored, true);
+});
+
+test("rejects live overlays from a different loaded world", () => {
+  assert.equal(runtimeWorldMatchesMap({ world: { uniqueId: 1 } }, { worldId: 2 }), false);
+  assert.equal(runtimeWorldMatchesMap({ world: { uniqueId: -168 } }, { worldId: -168 }), true);
+  assert.equal(runtimeWorldMatchesMap({ world: { uniqueId: 1 } }, {}), true);
+
+  const map = { world: { uniqueId: 1 }, player: { position: { x: 1, y: 2, z: 3 } }, islands: [] };
+  mergeRuntimeData(map, {
+    ready: true,
+    inWorld: true,
+    worldId: 2,
+    player: { position: { x: 9, y: 9, z: 9 } }
+  });
+  assert.deepEqual(map.player.position, { x: 1, y: 2, z: 3 });
 });
 
 test("removes the shared floating-origin offset from live platform positions", () => {
