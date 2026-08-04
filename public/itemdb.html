@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c1820">
+  <title>Item Database · Aloft Companion Map</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/itemdb.css">
+</head>
+<body class="itemdb-page">
+  <div class="itemdb-shell">
+    <header class="itemdb-topbar">
+      <a class="brand" href="/" aria-label="Return to Aloft Companion Map">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>ALOFT</strong><small>COMPANION MAP</small></span>
+      </a>
+      <div class="itemdb-heading">
+        <span class="eyebrow">OFFLINE KNOWLEDGE BASE</span>
+        <h1>Item Database</h1>
+      </div>
+      <nav class="itemdb-nav" aria-label="Companion navigation">
+        <a href="/">MAP</a>
+        <a href="/modifier.html">SANDBOX MODIFIER</a>
+      </nav>
+    </header>
+
+    <aside class="itemdb-sidebar">
+      <span class="eyebrow">FIND ITEMS</span>
+      <label class="itemdb-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="item-search" type="search" placeholder="Name, ID, category …" autocomplete="off">
+      </label>
+      <label class="itemdb-filter"><span>TYPE</span><select id="type-filter"><option value="all">All types</option></select></label>
+      <label class="itemdb-filter"><span>CATEGORY</span><select id="category-filter"><option value="all">All categories</option></select></label>
+      <button id="clear-item-filters" class="itemdb-clear" type="button">RESET FILTERS</button>
+      <div class="itemdb-stat-grid">
+        <div><strong id="item-count">—</strong><span>ITEMS</span></div>
+        <div><strong id="recipe-count">—</strong><span>RECIPES</span></div>
+      </div>
+      <p class="itemdb-source-note">Heuristically normalized from the Official Aloft Wiki. Every record retains its source page and revision.</p>
+    </aside>
+
+    <main class="itemdb-results" aria-label="Item results">
+      <header class="result-heading">
+        <span class="eyebrow">CATALOG</span>
+        <span id="result-count">LOADING</span>
+      </header>
+      <div id="item-list" class="item-list" aria-live="polite"></div>
+    </main>
+
+    <aside class="itemdb-detail" aria-live="polite">
+      <div id="item-detail-empty" class="item-detail-empty">
+        <div class="database-symbol" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="eyebrow">ITEM DETAILS</span>
+        <h2>Select an item</h2>
+        <p>Inspect properties, locations, crafting ingredients, and every recipe that uses an item.</p>
+      </div>
+      <article id="item-detail" hidden></article>
+    </aside>
+
+    <footer class="itemdb-footer">
+      <span id="itemdb-state">Loading local ItemDB …</span>
+      <a href="https://github.com/AsaTyr2018/AloftCompanionMap" target="_blank" rel="noreferrer">github.com/AsaTyr2018/AloftCompanionMap</a>
+    </footer>
+  </div>
+  <script type="module" src="/itemdb.js"></script>
+</body>
+</html>

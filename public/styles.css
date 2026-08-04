@@ -257,6 +257,8 @@ body.map-action-active #world-map { cursor: crosshair; }
 .content-category > span { padding-top: 2px; color: #607a7d; font-size: 8px; text-transform: uppercase; }
 .content-category ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .content-category li { display: flex; justify-content: space-between; gap: 8px; color: #afc0bd; font-size: 9px; }
+.content-category li a { color: #afc0bd; text-decoration-color: rgba(103,216,208,.28); text-underline-offset: 3px; }
+.content-category li a:hover { color: var(--accent); text-decoration-color: var(--accent); }
 .content-category li strong { color: #78918e; font-family: Consolas, monospace; font-size: 8px; font-weight: 400; }
 .content-category li.content-empty { color: #435b5e; font-style: italic; }
 .tag-list, .poi-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -269,6 +271,8 @@ body.map-action-active #world-map { cursor: crosshair; }
 .statusbar kbd { margin-right: 5px; color: #9aacab; font: inherit; }
 .statusbar .modifier-link { padding: 5px 9px; border: 1px solid rgba(240,166,70,.3); color: #d9a45f; font-size: 8px; letter-spacing: .12em; text-decoration: none; }
 .statusbar .modifier-link:hover { border-color: #f0a646; color: #ffd08a; background: rgba(240,166,70,.06); }
+.statusbar .itemdb-link { padding: 5px 9px; border: 1px solid rgba(103,216,208,.3); color: #8edbd5; font-size: 8px; letter-spacing: .12em; text-decoration: none; }
+.statusbar .itemdb-link:hover { border-color: var(--cyan); color: var(--accent); background: rgba(103,216,208,.06); }
 .statusbar .github-link { min-width: 0; overflow: hidden; color: #8fb3ad; letter-spacing: .04em; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .statusbar .github-link:hover { color: var(--accent); }
 .statusbar #last-update { margin-left: auto; }

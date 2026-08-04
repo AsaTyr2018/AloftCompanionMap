@@ -4,7 +4,7 @@
 
 The ItemDB knowledge base supports a future companion page for searching Aloft items, categories, acquisition sources, crafting stations, ingredients, outputs, cooking effects, and reverse recipe relationships.
 
-The current milestone collects and documents data. It does not yet expose the database through the application UI.
+The application exposes the cleaned snapshot through an offline ItemDB page. The canonical and cleaned SQLite files remain maintenance artifacts; a compact generated JSON payload keeps the distributed application dependency-free.
 
 ## Source strategy
 
@@ -26,14 +26,23 @@ Steam guides and announcements may be used later for manual comparison, but they
 
 This division lets later tooling improve normalization without re-downloading historical source text or losing facts the first parser did not understand.
 
+## Application-ready derivative
+
+`aloft-itemdb_cleaned.sqlite` is built from the canonical snapshot without changing it. The cleaner creates one record per recognized item infobox, including separate building objects when a single wiki page defines several of them. Only schema-compatible details are retained: identity, type, description, stack size, inventory-image reference, loot/release flags, categories, biomes, supported stats and bonuses, aliases, and revision provenance.
+
+Recipes are reconstructed from each infobox's recipe or build-cost field. A recipe enters the cleaned database only when its output and every ingredient resolve to an item. `recipes` and `recipe_ingredients` form the normalized many-to-many model. `recipe_choices_by_ingredient` is the direct UI query for selecting among multiple recipes that consume the same ingredient; `recipes_for_item` supplies both recipe directions on detail pages.
+
+The cleaner deliberately excludes technical wiki categories, overview/table-only candidates that lack a recognized item infobox, and unresolved recipes. Counts are written to `itemdb_cleaned-summary.json`. It retains source-published numeric-ID collisions as conflicts because guessing which wiki entry is correct would be less reliable than exposing nullable/ambiguous lookup results.
+
 ## Update process
 
 1. Run the importer manually; the application never crawls the wiki at runtime.
 2. Review `itemdb-summary.json` for unexpected coverage changes.
-3. Run the parser unit tests and database validator.
-4. Inspect new warnings, revision changes, duplicate IDs, and unresolved ingredients.
-5. Review the database diff semantically with SQL reports before publishing a new snapshot.
-6. Record the Aloft version used for any future local verification separately from the wiki revision.
+3. Generate `aloft-itemdb_cleaned.sqlite` with `python scripts/build-cleaned-itemdb.py`.
+4. Review `itemdb_cleaned-summary.json`, then run both database validators and the parser unit tests.
+5. Inspect new warnings, revision changes, duplicate IDs, and unresolved ingredients.
+6. Review the database diff semantically with SQL reports before publishing a new snapshot.
+7. Record the Aloft version used for any future local verification separately from the wiki revision.
 
 ## Known limitations
 
@@ -58,6 +67,6 @@ The 2026-08-04 snapshot contains:
 - 126 category pages without a recognized item infobox, retained as raw sources rather than discarded;
 - one unavailable helper template (`Template:Reflist`), which does not contain game data.
 
-## Intended serving model
+## Serving model
 
-The future ItemDB page should consume a compact, generated JSON view or read-only API derived from SQLite. It should not expose raw Wikitext, perform live wiki requests, or treat low-confidence records as verified facts. Every detail page should retain a link to its source page and revision provenance.
+`scripts/export-itemdb-web.py` generates `public/data/itemdb.json` from `aloft-itemdb_cleaned.sqlite`. The ItemDB page consumes that local payload, never exposes raw Wikitext, and performs no live wiki requests. Every detail page retains its source page and revision provenance. Island-content labels link to exact item records where possible and otherwise preserve the label as a catalog search.

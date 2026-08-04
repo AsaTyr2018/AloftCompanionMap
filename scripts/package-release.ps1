@@ -15,6 +15,8 @@ Push-Location $projectRoot
 try {
     npm test
     if ($LASTEXITCODE -ne 0) { throw "Tests failed with exit code $LASTEXITCODE." }
+    npm run itemdb:validate
+    if ($LASTEXITCODE -ne 0) { throw "ItemDB validation failed with exit code $LASTEXITCODE." }
     & (Join-Path $PSScriptRoot 'build-runtime-bridge.ps1') -AloftRoot $AloftRoot -Configuration Release | Out-Null
 
     $distRoot = Join-Path $projectRoot 'dist'

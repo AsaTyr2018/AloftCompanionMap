@@ -27,9 +27,10 @@
     "dev": "node --watch server.mjs",
     "build:bridge": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-runtime-bridge.ps1",
     "itemdb:import": "python scripts/import-itemdb.py",
-    "itemdb:validate": "python scripts/validate-itemdb.py && python test/test_itemdb_importer.py",
+    "itemdb:clean": "python scripts/build-cleaned-itemdb.py && python scripts/export-itemdb-web.py",
+    "itemdb:validate": "python scripts/validate-itemdb.py && python scripts/validate-cleaned-itemdb.py && python scripts/validate-itemdb-web.py && python test/test_itemdb_importer.py",
     "package:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1",
-    "check": "node --check server.mjs && node --check sandbox-manager.mjs && node --check runtime-actions.mjs && node --check public/app.js && node --check public/content-utils.js && node --check public/modifier.js && node --check public/map-utils.js",
+    "check": "node --check server.mjs && node --check sandbox-manager.mjs && node --check runtime-actions.mjs && node --check public/app.js && node --check public/content-utils.js && node --check public/itemdb.js && node --check public/itemdb-utils.js && node --check public/modifier.js && node --check public/map-utils.js",
     "test": "npm run check && node --test"
   },
   "engines": {

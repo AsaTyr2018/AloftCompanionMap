@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aggregateLiveContents, contentHasEntries } from "../public/content-utils.js";
+import { aggregateLiveContents, contentHasEntries, itemDatabaseHref } from "../public/content-utils.js";
 
 test("groups live population IDs into readable island contents", () => {
   const result = aggregateLiveContents({
@@ -21,4 +21,8 @@ test("groups live population IDs into readable island contents", () => {
 
 test("ignores constructions and unrelated population IDs", () => {
   assert.equal(contentHasEntries(aggregateLiveContents({ populations: [{ id: "Workbench", count: 5 }] })), false);
+});
+
+test("links island content names into the ItemDB search", () => {
+  assert.equal(itemDatabaseHref("Whistling Stone"), "/itemdb.html?q=Whistling%20Stone");
 });

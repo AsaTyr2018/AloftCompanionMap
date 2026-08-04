@@ -14,7 +14,7 @@ A local, live-updating companion map for **Aloft**. The application reads the ac
 - Live player, cluster, and Home Island tracking through a loopback-only runtime bridge
 - Optional native in-game waypoint placement and warning-gated experimental island teleport
 - Expected, saved, and targeted live resource, flora, and fauna inspection
-- Provenance-rich offline ItemDB research snapshot for future item, category, and recipe browsing
+- Offline ItemDB with item search, types, categories, biomes, gameplay details, and bidirectional recipe browsing
 - Island-sized markers, search, filters, close-up cluster navigation, and a detail inspector
 - Wind lane, Titan, quest, fresco, beacon, knowledge, anchor, atlas, scan, and glider pattern layers
 - Experimental Sandbox Save Modifier with isolated save copies, presets or custom settings, and revision restore
@@ -53,7 +53,9 @@ When running from source, build and install the runtime bridge while the game is
 
 Detailed instructions and configuration options are available in [docs/setup.md](docs/setup.md).
 
-The source tree also contains a heuristic, revision-tracked Aloft Wiki knowledge snapshot for the planned ItemDB page. Its scope, schema, licensing, limitations, and rebuild process are documented in [docs/item-database.md](docs/item-database.md) and [data/README.md](data/README.md). The current application does not expose this research database yet.
+Open `http://127.0.0.1:4173/itemdb.html` or use **Item Database** in the map footer. Island resources, flora, and fauna link directly into the catalog. Exact item names open their detail record; broader natural-content labels open a prepared search. Item pages show source provenance, properties, biomes, crafting ingredients, and every normalized recipe that consumes the item. When multiple recipes are available, the page presents a recipe selector.
+
+The source tree also contains the heuristic, revision-tracked Aloft Wiki snapshot and its application-ready derivative. Their scope, schema, licensing, limitations, and rebuild process are documented in [docs/item-database.md](docs/item-database.md) and [data/README.md](data/README.md).
 
 ## Dual mode
 

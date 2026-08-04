@@ -2,7 +2,7 @@ import {
   MAP_CENTER, MAP_RADIUS, currentClusterView, humanize, islandLabel, islandPoiType, islandStatus,
   islandMarkerScale, matchesSearch, mergeRuntimeData, projectPosition, sectorPath, staticMarkerScale, unprojectPosition, worldRadius
 } from "./map-utils.js";
-import { aggregateLiveContents, contentHasEntries } from "./content-utils.js";
+import { aggregateLiveContents, contentHasEntries, itemDatabaseHref } from "./content-utils.js";
 
 const svgNs = "http://www.w3.org/2000/svg";
 const markerDisplayScale = 2.25;
@@ -409,9 +409,11 @@ function selectIsland(island) {
 
 function contentEntry(entry) {
   const row = document.createElement("li");
-  const name = document.createElement("span");
+  const name = document.createElement("a");
   const count = document.createElement("strong");
   name.textContent = entry.name;
+  name.href = itemDatabaseHref(entry.name);
+  name.title = `Open ${entry.name} in the Item Database`;
   count.textContent = `×${Number(entry.count || 0).toLocaleString("en-US")}`;
   row.append(name, count);
   if (entry.ids?.length) row.title = `IDs: ${entry.ids.join(", ")}`;

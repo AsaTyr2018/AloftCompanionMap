@@ -8,6 +8,11 @@ SPEC = importlib.util.spec_from_file_location("itemdb_importer", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
+CLEANER_SCRIPT = Path(__file__).parents[1] / "scripts" / "build-cleaned-itemdb.py"
+CLEANER_SPEC = importlib.util.spec_from_file_location("itemdb_cleaner", CLEANER_SCRIPT)
+CLEANER = importlib.util.module_from_spec(CLEANER_SPEC)
+CLEANER_SPEC.loader.exec_module(CLEANER)
+
 
 class ItemDbImporterTests(unittest.TestCase):
     def test_nested_templates_remain_one_top_level_argument(self):
@@ -33,6 +38,15 @@ class ItemDbImporterTests(unittest.TestCase):
 """)
         self.assertEqual(tables[0]["section"], "Recipes")
         self.assertEqual(tables[0]["rows"][1]["cells"][0]["text"], "Rope")
+
+    def test_cleaner_parses_recipe_ingredients_and_quantity(self):
+        parsed = CLEANER.parse_recipe("{{CraftingRecipe|workbench|carvedwood|2|rope|1}}")
+        self.assertEqual(parsed, ("workbench", [("carvedwood", 2), ("rope", 1)]))
+
+    def test_cleaner_understands_explicit_boolean_fields(self):
+        self.assertTrue(CLEANER.truthy("true"))
+        self.assertFalse(CLEANER.truthy("no"))
+        self.assertIsNone(CLEANER.truthy("sometimes"))
 
 
 if __name__ == "__main__":

@@ -58,3 +58,7 @@ export function aggregateLiveContents(details) {
 export function contentHasEntries(contents) {
   return ["resources", "flora", "fauna"].some(category => (contents?.[category]?.length || 0) > 0);
 }
+
+export function itemDatabaseHref(name) {
+  return `/itemdb.html?q=${encodeURIComponent(String(name || "").trim())}`;
+}

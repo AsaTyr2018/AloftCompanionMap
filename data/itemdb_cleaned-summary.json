@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-04T12:21:46+00:00",
+  "derivedFrom": "aloft-itemdb.sqlite",
+  "counts": {
+    "items": 273,
+    "itemsWithNumericId": 219,
+    "itemAttributes": 389,
+    "itemBiomes": 242,
+    "aliases": 153,
+    "recipes": 186,
+    "recipeIngredients": 466,
+    "ingredientsWithMultipleRecipes": 62,
+    "numericItemIdConflictGroups": 3
+  },
+  "excluded": {
+    "technicalCategories": 241,
+    "recipesUnresolved": 1,
+    "rawOnlyRecords": 14
+  }
+}
