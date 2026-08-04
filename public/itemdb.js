@@ -25,6 +25,23 @@ function glyph(item) {
   return ({ building: "⌂", food: "◉", resource: "◆", tool: "⌁", weapon: "⚔" }[item.type] || item.name.charAt(0)).toUpperCase();
 }
 
+function wikiImage(item, className = "", onError = null) {
+  const imageUrl = wikiImageUrl(item.image);
+  if (!imageUrl) return null;
+  const image = document.createElement("img");
+  image.className = className;
+  image.alt = `${item.name} inventory icon`;
+  image.referrerPolicy = "no-referrer";
+  image.addEventListener("error", () => {
+    image.remove();
+    onError?.();
+  }, { once: true });
+  // Register the error handler before assigning src. Firefox may complete a
+  // cached MediaWiki redirect before a later load listener is attached.
+  image.src = imageUrl;
+  return image;
+}
+
 function itemArtwork(item) {
   const imageUrl = wikiImageUrl(item.image);
   const artwork = document.createElement(imageUrl ? "a" : "div");
@@ -36,16 +53,9 @@ function itemArtwork(item) {
   artwork.target = "_blank";
   artwork.rel = "noopener noreferrer";
   artwork.title = `Open ${item.image} on the Official Aloft Wiki`;
-  const image = document.createElement("img");
-  image.src = imageUrl;
-  image.alt = `${item.name} inventory icon`;
-  image.referrerPolicy = "no-referrer";
-  image.addEventListener("load", () => artwork.classList.add("image-loaded"), { once: true });
-  image.addEventListener("error", () => {
-    artwork.classList.add("image-unavailable");
-    image.remove();
-  }, { once: true });
+  const image = wikiImage(item, "", () => artwork.classList.remove("image-loaded"));
   artwork.append(image);
+  artwork.classList.add("image-loaded");
   return artwork;
 }
 
@@ -200,10 +210,13 @@ function renderDetail(item) {
   const imageUrl = wikiImageUrl(item.image);
   if (imageUrl) {
     const imageLink = document.createElement("a");
+    imageLink.className = "wiki-image-reference";
     imageLink.href = imageUrl;
     imageLink.target = "_blank";
     imageLink.rel = "noopener noreferrer";
-    imageLink.textContent = item.image;
+    const thumbnail = wikiImage(item, "wiki-image-thumbnail");
+    if (thumbnail) imageLink.append(thumbnail);
+    imageLink.append(textElement("span", "", item.image));
     imageValue.append(imageLink);
   } else imageValue.textContent = "Not available";
   imageFact.append(imageValue);
