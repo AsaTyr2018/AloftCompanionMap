@@ -4,6 +4,7 @@ import { promises as fs, watch as watchDirectory } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SandboxManager } from "./sandbox-manager.mjs";
+import { forwardRuntimeAction, isTrustedLocalOrigin, mapPositionToRuntime, normalizeRuntimeAction } from "./runtime-actions.mjs";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(rootDir, "public");
@@ -46,7 +47,16 @@ let runtimeState = {
   lastWorldSequence: null
 };
 const eventClients = new Set();
+const runtimeDetailCache = new Map();
 const sandboxManager = new SandboxManager({ scriptPath: sandboxWriterPath });
+
+function sendJson(response, statusCode, value) {
+  response.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  });
+  response.end(JSON.stringify(value));
+}
 
 async function readJsonBody(request, maximumBytes = 64 * 1024) {
   let body = "";
@@ -70,14 +80,6 @@ function sandboxRuntimeContext() {
     ...runtimeState,
     currentWorldId: state.data?.world?.uniqueId != null ? String(state.data.world.uniqueId) : null
   };
-}
-
-function sendJson(response, statusCode, value) {
-  response.writeHead(statusCode, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store"
-  });
-  response.end(JSON.stringify(value));
 }
 
 function publicState() {
@@ -236,6 +238,7 @@ async function pollRuntime() {
     if (!data?.ready) throw new Error("Runtime bridge is not ready");
     const worldChanged = data.worldSequence !== runtimeState.lastWorldSequence;
     if (worldChanged) {
+      runtimeDetailCache.clear();
       const worldResponse = await fetch(runtimeWorldUrl, { signal: AbortSignal.timeout(1200), cache: "no-store" });
       if (!worldResponse.ok) throw new Error(`Runtime world bridge returned ${worldResponse.status}`);
       const worldData = await worldResponse.json();
@@ -325,6 +328,61 @@ const server = createServer(async (request, response) => {
       return;
     }
     sendJson(response, 200, runtimeState.data);
+    return;
+  }
+
+  if (url.pathname === "/api/runtime/island-details" && request.method === "GET") {
+    try {
+      if (!runtimeState.connected || !runtimeState.data?.inWorld) {
+        sendJson(response, 503, { error: "Live island details require Aloft to be running in a loaded world." });
+        return;
+      }
+      const action = normalizeRuntimeAction({ action: "inspect", guid: url.searchParams.get("guid") });
+      const knownTargets = [...(state.data?.islands || []), state.data?.homeIsland].filter(Boolean);
+      if (!knownTargets.some(island => String(island.guid || "").toLowerCase() === action.guid)) {
+        throw new Error("The selected island is not part of the active map.");
+      }
+      const cached = runtimeDetailCache.get(action.guid);
+      if (cached && Date.now() - cached.createdAt < 10_000) {
+        sendJson(response, 200, cached.data);
+        return;
+      }
+      const result = await forwardRuntimeAction(runtimeUrl, action);
+      runtimeDetailCache.set(action.guid, { createdAt: Date.now(), data: result });
+      sendJson(response, 200, result);
+    } catch (error) {
+      sendJson(response, 400, { error: error.message });
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/runtime/action" && request.method === "POST") {
+    try {
+      if (!isTrustedLocalOrigin(request.headers.origin, request.headers.host)) {
+        sendJson(response, 403, { error: "Runtime actions are accepted only from this local Companion Map." });
+        return;
+      }
+      if (!runtimeState.connected || !runtimeState.data?.inWorld) {
+        sendJson(response, 503, { error: "Aloft must be running in a loaded world with the runtime bridge connected." });
+        return;
+      }
+      const action = normalizeRuntimeAction(await readJsonBody(request, 8 * 1024));
+      if (action.guid) {
+        const knownTargets = [...(state.data?.islands || []), state.data?.homeIsland].filter(Boolean);
+        if (!knownTargets.some(island => String(island.guid || "").toLowerCase() === action.guid)) {
+          throw new Error("The selected island is not part of the active map.");
+        }
+      } else if (action.position) {
+        action.position = mapPositionToRuntime(
+          action.position,
+          [...(state.data?.islands || []), state.data?.homeIsland].filter(Boolean),
+          runtimeState.data.platforms
+        );
+      }
+      sendJson(response, 200, await forwardRuntimeAction(runtimeUrl, action));
+    } catch (error) {
+      sendJson(response, 400, { error: error.message });
+    }
     return;
   }
 

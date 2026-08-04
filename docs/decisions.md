@@ -2,7 +2,7 @@
 
 ## Local-first operation
 
-The application is intentionally local-only. Savegames can contain personal world and character information, and the runtime bridge has no authentication layer. Binding both services to loopback avoids unnecessary data transfer and reduces the exposed attack surface.
+The application is intentionally local-only. Savegames can contain personal world and character information. Binding both services to loopback avoids unnecessary data transfer and reduces the exposed attack surface; the runtime command path additionally uses a random per-session token.
 
 ## Dual data sources
 
@@ -16,9 +16,9 @@ The Node.js server uses standard library modules, and the client uses native bro
 
 Aloft save data uses game-specific serialized types. The reader loads required assemblies from the user's own installation rather than redistributing proprietary binaries. This keeps the repository source-only and ensures type definitions match the installed game version as closely as possible.
 
-## Read-only runtime bridge
+## Read-only telemetry with opt-in runtime actions
 
-The BepInEx plugin reads state but exposes no mutation endpoint and patches no gameplay methods. Unity object access stays on the main thread; the HTTP thread serves immutable strings only. This avoids unsafe cross-thread Unity access.
+The BepInEx plugin keeps telemetry read-only by default. Native waypoint placement and experimental island teleport are available only after the local operator explicitly enables the corresponding map tool. Commands require a random per-session token, matching loopback-origin validation, active-map GUID validation, and Unity main-thread execution. Teleport additionally requires a warning acknowledgement.
 
 ## Tiered refresh rates
 

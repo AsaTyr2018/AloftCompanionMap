@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-08-04
+
+### Added
+
+- Optional click-to-mark map tool using Aloft's native island and world waypoint systems.
+- Warning-gated experimental teleport from a selected island marker.
+- Resource, flora, and fauna inspection with separate expected, saved, and targeted live sources.
+- Spoiler control that hides contents for undiscovered islands by default.
+- Raw Aloft population IDs retained for inspection and future reference documentation.
+
+### Changed
+
+- Runtime island-content inspection is targeted to the selected island and limited to one request per minute.
+- Island template analysis is cached per Aloft game version.
+
+### Safety
+
+- Runtime commands use a random per-session token, matching loopback-origin checks, and Unity main-thread execution.
+- Teleport requires explicit acknowledgement and supports island targets only.
+
 ## [0.2.0] - 2026-08-04
 
 ### Added

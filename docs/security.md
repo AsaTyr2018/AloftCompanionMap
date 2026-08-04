@@ -4,7 +4,7 @@
 
 - Keep savegame and runtime data on the local computer.
 - Prevent browser requests from reading arbitrary local files.
-- Avoid modifying Aloft runtime state or save data.
+- Modify Aloft runtime state only after an explicit local operator action; keep telemetry and source-save reading non-mutating.
 - Avoid redistributing proprietary game assemblies or assets.
 - Keep the dependency and supply-chain surface small.
 
@@ -20,7 +20,7 @@ Release tooling validates staging paths before recursive cleanup. The bridge ins
 
 ## Runtime bridge controls
 
-The bridge exposes read-only snapshots and has no endpoint for invoking game actions. Unity values are captured on the main thread. The listener thread reads only immutable JSON strings, reducing race and thread-safety risks.
+The bridge exposes read-only snapshots plus a command endpoint for explicitly enabled waypoint and experimental teleport tools. Each plugin session generates a random command token that the Node server obtains from `/health`; commands are accepted only with that token and are queued onto Unity's main thread. The web server accepts runtime actions only from its matching loopback browser origin, validates island GUIDs against the active map, and requires a separate teleport acknowledgement. The listener thread otherwise reads immutable prepared JSON strings, reducing race and thread-safety risks.
 
 ## Sensitive information
 
