@@ -13,12 +13,15 @@ test("accepts native waypoint targets by island or map position", () => {
   });
 });
 
-test("requires an island and explicit acknowledgement for teleport", () => {
-  assert.throws(() => normalizeRuntimeAction({ action: "teleport", position: { x: 1, z: 2 } }), /island marker/i);
-  assert.throws(() => normalizeRuntimeAction({ action: "teleport", guid: islandGuid }), /acknowledgement/i);
-  assert.equal(normalizeRuntimeAction({
-    action: "teleport", guid: islandGuid, acknowledgement: "EXPERIMENTAL TELEPORT"
-  }).guid, islandGuid);
+test("requires a free map position and explicit acknowledgement for teleport", () => {
+  assert.throws(() => normalizeRuntimeAction({ action: "teleport", guid: islandGuid }), /map position/i);
+  assert.throws(() => normalizeRuntimeAction({
+    action: "teleport", guid: islandGuid, position: { x: 1, z: 2 }, acknowledgement: "EXPERIMENTAL TELEPORT"
+  }), /cannot target an island/i);
+  assert.throws(() => normalizeRuntimeAction({ action: "teleport", position: { x: 1, z: 2 } }), /acknowledgement/i);
+  assert.deepEqual(normalizeRuntimeAction({
+    action: "teleport", position: { x: 1, z: 2 }, acknowledgement: "EXPERIMENTAL TELEPORT"
+  }), { action: "teleport", guid: null, position: { x: 1, z: 2 } });
 });
 
 test("requires an island GUID for targeted live inspection", () => {

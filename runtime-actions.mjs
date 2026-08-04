@@ -21,7 +21,8 @@ export function normalizeRuntimeAction(payload) {
 
   if (action === "mark" && !guid && !position) throw new Error("Select an island or map position to mark.");
   if (action === "inspect" && !guid) throw new Error("Live island details require an island marker.");
-  if (action === "teleport" && !guid) throw new Error("Experimental teleport requires an island marker.");
+  if (action === "teleport" && !position) throw new Error("Experimental teleport requires a map position.");
+  if (action === "teleport" && guid) throw new Error("Experimental teleport cannot target an island marker by GUID.");
   if (action === "teleport" && payload?.acknowledgement !== "EXPERIMENTAL TELEPORT") {
     throw new Error("Experimental teleport acknowledgement is required.");
   }

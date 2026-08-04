@@ -412,18 +412,9 @@ namespace AloftCompanion.RuntimeBridge
                     }
                     else if (string.Equals(command.Action, "teleport", StringComparison.Ordinal))
                     {
-                        if (!platform.UniqueId.Equals(command.IslandGuid.Value))
-                            throw new InvalidOperationException("The teleport destination is invalid.");
-                        if (_player.Movement.IsTeleportingToIsland)
-                            throw new InvalidOperationException("Aloft is already teleporting the player.");
-                        _player.Movement.TeleportPlayerToIsland(
-                            platform.UniqueId,
-                            Utilities.LText.Value("UI_TELEPORTING"),
-                            "Companion Map experimental teleport",
-                            -1f,
-                            true,
-                            null);
-                        command.Result = SuccessResult("teleport", command.IslandGuid, "Aloft accepted the teleport request.");
+                        var destination = new Vector3(command.X.Value, _player.Movement.TruePosition.y, command.Z.Value);
+                        _player.Movement.TeleportToPosition(destination, true);
+                        command.Result = SuccessResult("teleport", null, "Player moved to the selected map position at the current altitude.");
                     }
                     else
                     {
@@ -556,8 +547,9 @@ namespace AloftCompanion.RuntimeBridge
 
             if (string.Equals(action, "mark", StringComparison.Ordinal) && !command.IslandGuid.HasValue && (!command.X.HasValue || !command.Z.HasValue))
                 throw new InvalidOperationException("A waypoint requires an island or position.");
-            if (string.Equals(action, "teleport", StringComparison.Ordinal) && !command.IslandGuid.HasValue)
-                throw new InvalidOperationException("Teleport requires an island.");
+            if (string.Equals(action, "teleport", StringComparison.Ordinal) &&
+                (command.IslandGuid.HasValue || !command.X.HasValue || !command.Z.HasValue))
+                throw new InvalidOperationException("Teleport requires a free map position without an island GUID.");
             if (string.Equals(action, "inspect", StringComparison.Ordinal) && !command.IslandGuid.HasValue)
                 throw new InvalidOperationException("Live island details require an island.");
             return command;

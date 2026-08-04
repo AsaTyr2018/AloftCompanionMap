@@ -73,7 +73,7 @@ When Aloft is running in a loaded world with the current runtime bridge, the low
 - **Click to mark in-game:** click an island marker to set Aloft's native island waypoint, or click an empty map position to place a native world waypoint. Dragging the map does not trigger an action.
 - **Experimental teleport:** after accepting the warning, click an island marker to invoke Aloft's native island teleport flow. Free-position teleporting is intentionally not supported.
 
-The two tools are mutually exclusive. Runtime commands execute on Unity's main thread, require a random per-session bridge token, and are accepted by the web application only from its matching loopback origin. Teleport remains experimental even though it uses Aloft's native teleport routine.
+The two tools are mutually exclusive. Runtime commands execute on Unity's main thread, require a random per-session bridge token, and are accepted by the web application only from its matching loopback origin. Teleport remains experimental: it uses Aloft's coordinate teleport routine to move the player to the clicked map position while preserving the current altitude, without binding the destination to an island.
 
 ## Island contents
 

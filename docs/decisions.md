@@ -18,7 +18,7 @@ Aloft save data uses game-specific serialized types. The reader loads required a
 
 ## Read-only telemetry with opt-in runtime actions
 
-The BepInEx plugin keeps telemetry read-only by default. Native waypoint placement and experimental island teleport are available only after the local operator explicitly enables the corresponding map tool. Commands require a random per-session token, matching loopback-origin validation, active-map GUID validation, and Unity main-thread execution. Teleport additionally requires a warning acknowledgement.
+The BepInEx plugin keeps telemetry read-only by default. Native waypoint placement and experimental coordinate teleport are available only after the local operator explicitly enables the corresponding map tool. Commands require a random per-session token, matching loopback-origin validation, active-map validation, and Unity main-thread execution. Teleport additionally requires a warning acknowledgement, rejects island GUID targets, and preserves the player's current altitude.
 
 ## Tiered refresh rates
 

@@ -92,10 +92,6 @@ async function runRuntimeAction(island, position) {
   const teleport = elements["click-teleport-ingame"].checked;
   const mark = elements["click-mark-ingame"].checked;
   if (!teleport && !mark) return;
-  if (teleport && !island) {
-    setRuntimeActionMessage("Teleport requires an island marker", "error");
-    return;
-  }
 
   runtimeActionRunning = true;
   updateRuntimeTools();
@@ -106,8 +102,8 @@ async function runRuntimeAction(island, position) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: teleport ? "teleport" : "mark",
-        guid: island?.guid || null,
-        position: island ? null : position,
+        guid: teleport ? null : island?.guid || null,
+        position: teleport || !island ? position : null,
         acknowledgement: teleport ? "EXPERIMENTAL TELEPORT" : null
       })
     });
@@ -636,12 +632,12 @@ elements["click-mark-ingame"].addEventListener("change", event => {
 elements["click-teleport-ingame"].addEventListener("change", event => {
   if (event.target.checked) {
     const accepted = window.confirm(
-      "EXPERIMENTAL TELEPORT\n\nThis runtime feature moves your player through Aloft's native island teleport system. It may still cause broken physics, loading issues, or lost progress.\n\nOnly use it in a world you are prepared to recover. Enable click-to-teleport?"
+      "EXPERIMENTAL TELEPORT\n\nThis runtime feature moves your player to the clicked map coordinates at the player's current altitude. It is not anchored to an island and may cause falling, broken physics, loading issues, or lost progress.\n\nOnly use it in a world you are prepared to recover. Enable click-to-teleport?"
     );
     if (!accepted) event.target.checked = false;
     else elements["click-mark-ingame"].checked = false;
   }
-  setRuntimeActionMessage(event.target.checked ? "Click an island marker to teleport" : "Runtime tool inactive");
+  setRuntimeActionMessage(event.target.checked ? "Click any map position to teleport at current altitude" : "Runtime tool inactive");
   updateRuntimeTools();
 });
 elements["reveal-undiscovered-contents"].checked = revealUndiscoveredContents;
