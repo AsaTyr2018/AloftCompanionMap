@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Provenance-rich SQLite research snapshot of public Aloft Wiki items, categories, recipes, aliases, revisions, and raw table data.
+- Reproducible, throttled MediaWiki importer with interrupted-import recovery, confidence metadata, and CC BY-SA attribution.
+- ItemDB integrity validator, parser tests, CI coverage, and documentation for the future ItemDB companion page.
+
 ## [0.3.0] - 2026-08-04
 
 ### Added

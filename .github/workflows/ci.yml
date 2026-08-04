@@ -19,8 +19,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Validate application
         run: npm test
+      - name: Validate ItemDB snapshot and importer
+        run: npm run itemdb:validate
       - name: Validate PowerShell scripts
         shell: powershell
         run: |

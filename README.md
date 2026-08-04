@@ -14,6 +14,7 @@ A local, live-updating companion map for **Aloft**. The application reads the ac
 - Live player, cluster, and Home Island tracking through a loopback-only runtime bridge
 - Optional native in-game waypoint placement and warning-gated experimental island teleport
 - Expected, saved, and targeted live resource, flora, and fauna inspection
+- Provenance-rich offline ItemDB research snapshot for future item, category, and recipe browsing
 - Island-sized markers, search, filters, close-up cluster navigation, and a detail inspector
 - Wind lane, Titan, quest, fresco, beacon, knowledge, anchor, atlas, scan, and glider pattern layers
 - Experimental Sandbox Save Modifier with isolated save copies, presets or custom settings, and revision restore
@@ -51,6 +52,8 @@ When running from source, build and install the runtime bridge while the game is
 ```
 
 Detailed instructions and configuration options are available in [docs/setup.md](docs/setup.md).
+
+The source tree also contains a heuristic, revision-tracked Aloft Wiki knowledge snapshot for the planned ItemDB page. Its scope, schema, licensing, limitations, and rebuild process are documented in [docs/item-database.md](docs/item-database.md) and [data/README.md](data/README.md). The current application does not expose this research database yet.
 
 ## Dual mode
 
@@ -131,10 +134,11 @@ npm test
 - [Setup and configuration](docs/setup.md)
 - [Operations and troubleshooting](docs/operation.md)
 - [Security design](docs/security.md)
+- [Item database research](docs/item-database.md)
 - [Contributing](CONTRIBUTING.md)
 - [Support](SUPPORT.md)
 - [Security policy](SECURITY.md)
 
 ## License
 
-The original companion-map source code is available under the [MIT License](LICENSE). Aloft, Unity, BepInEx, and other third-party software and trademarks remain the property of their respective owners.
+The original companion-map source code is available under the [MIT License](LICENSE). Source-derived records in `data/` are separately documented and provided under [CC BY-SA 4.0](data/LICENSE.md). Aloft, Unity, BepInEx, and other third-party software and trademarks remain the property of their respective owners.
